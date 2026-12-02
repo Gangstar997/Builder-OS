@@ -52,10 +52,12 @@ Builder OS enforces deterministic governance around AI coding agents using `.age
 ### Decision Semantics (`scripts/verify-approval.ps1`)
 | Decision | Trigger Condition | Outcome |
 | :--- | :--- | :--- |
-| `allow` | Safe command, drafting docs/templates/rules/tests, or `src/` write backed by a valid non-expired token + matching spec SHA-256 | Executes autonomously without prompt fatigue |
+| `allow` | Safe command, drafting docs/templates/rules/tests, `src/` write backed by a valid non-expired token + matching spec SHA-256, or unmatched non-`src/` project paths (`Default allow`) | Executes without blocking |
 | `ask` | Write to `projects/<name>/src/` without an active, unexpired token covering the file (or unhandled evaluation exception) | Prompts the Project Owner |
-| `force_ask` | Command matching Gate 4 destructive/external regex patterns | Hard confirmation escalation to Project Owner |
-| `deny` | Active token exists, but `specPath` SHA-256 does not match `documentSha256` | Blocked immediately (`SECURITY LOCK (Gate 3)`) |
+| `force_ask` | Command matching one of the 8 Gate 4 destructive/external regex patterns | Hard confirmation escalation to Project Owner |
+| `deny` | Active token exists, but `specPath` SHA-256 does not match `documentSha256` (checked dynamically; does not mutate `approval-register.json`) | Blocked immediately (`SECURITY LOCK (Gate 3)`) |
+
+> **Scope Note (`allowedCommands` & `PostToolUse`):** `grant-approval.ps1` records `allowedCommands` as advisory token metadata; `verify-approval.ps1` checks `run_command` against the 8 `$destructivePatterns` (`git push`, `npm publish`, `rmdir /s`, `Remove-Item.*-Recurse.*-Force`, `drop database`, `drop table`, `format [a-zA-Z]:`, `net user`). Meanwhile, `PostToolUse` (`audit-action.ps1`) matches `*` and logs every executed tool call.
 
 ---
 
@@ -75,7 +77,7 @@ Each project under `projects/<project-name>/` is scaffolded from `templates/stan
 
 | File | Schema / Role |
 | :--- | :--- |
-| `registers/project-register.json` | Lifecycle stage (`IDEA`, `SPECIFY`, `ARCHITECT`, `BUILD`, `RELEASE`), version, and owner |
+| `registers/project-register.json` | Lifecycle stage (`IDEA`, `PRD` / `SPECIFY` in `-Bootstrap`, `ARCHITECT`, `BUILD` / `TEST`, `RELEASE`), version, and owner |
 | `registers/spec-register.json` | Registered specifications (`specPath`, expected `documentSha256`, `LOCKED` status) |
 | `registers/decision-register.json` | Indexed Architecture Decision Records (`docs/adr/`) |
 | `registers/task-register.json` | Atomic task breakdown (`TASK-001`..`TASK-NNN`) and completion status |
@@ -135,7 +137,7 @@ Tokens are written atomically via temp file + `Move-Item` into `registers/approv
 ## 7. Operational Help (`/help`) & Automated Gate-Sync Git Versioning
 
 - **Command Reference (`.agents/workflows/help.md`):** Invoking `/help` outputs the full operational command reference (`/new`, `/status`, `/switch`, `/study`, `/export`, `/import`, `/delete`, `/help`), the Gate `0`–`5` lifecycle + `DELTA-*` workflow, and Git/GitHub automation rules.
-- **Isolated Per-Project `.git` & Automated Gate Checkpoints (`Rule 13`):** Every project in `projects/<name>/` maintains an isolated `.git` repository on `main`. Once `origin` is configured at startup, BuilderOS automatically commits and pushes milestone checkpoints after **Gate 1 PRD lock**, **Gate 2 Architecture lock**, **passing Gate 3 TDD tasks**, and **approved `DELTA-*` revisions**, safely queueing commits in the project's local `.git` history if offline.
+- **Isolated Per-Project `.git` & Automated Gate Checkpoints (`Rule 13`):** Startup remote verification (`CONNECTED:` vs. `NOT_CONNECTED`) is script-enforced in `new-project.ps1` and `status-project.ps1`. Each project under `projects/<name>/` maintains an isolated `.git` repository on `main`; once `origin` is linked, milestone commits/pushes after **Gate 1 PRD lock**, **Gate 2 Architecture lock**, **passing Gate 3 TDD tasks**, and **approved `DELTA-*` revisions** are agent-orchestrated under **AGENTS.md Rule 13** and `.agents/workflows/help.md` (with `git push` gated by Gate 4 `force_ask` and offline commits queued locally).
 
 ---
 

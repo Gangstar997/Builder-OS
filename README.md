@@ -10,7 +10,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows PowerShell 5.1+](https://img.shields.io/badge/Platform-Windows%20PowerShell%205.1%2B-012456.svg)](#quick-start)
-[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#why-builder-os-exists)
+[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#why-prompt-only-ai-coding-fails-and-how-builder-os-solves-it)
 [![Author: Babu Singh](https://img.shields.io/badge/Author-Babu%20Singh-black.svg)](#author--license)
 
 </div>
@@ -54,8 +54,9 @@ On first run, Builder OS greets the Project Owner directly:
 
 ```mermaid
 flowchart LR
-    Agent["AI Agent Tool Call<br/>(write_file | edit_file | run_command)"] --> Pre["PreToolUse Hook (15s)<br/>scripts/verify-approval.ps1"]
-    Pre -->|"run_command"| Gate4["Gate 4 Regex Guard<br/>git push, rmdir /s, drop table..."]
+    Agent["AI Agent Tool Call<br/>(write_file | edit_file | run_command | read)"] --> Pre["PreToolUse Hook (15s)<br/>write_file | edit_file | run_command<br/>scripts/verify-approval.ps1"]
+    Agent -->|"Read-only / unmatched tools (*)"| Post["PostToolUse Hook (10s, matcher: *)<br/>scripts/audit-action.ps1 -> audit/audit-log.jsonl"]
+    Pre -->|"run_command"| Gate4["Gate 4 Destructive Pattern Guard<br/>git push, npm publish, rmdir /s, drop table..."]
     Gate4 -->|"Destructive / External"| ForceAsk["force_ask<br/>(PO Escalation)"]
     Gate4 -->|"Safe Command"| Allow["allow"]
     Pre -->|"docs/, drafts/, tests/, .agents/"| Allow
@@ -64,14 +65,16 @@ flowchart LR
     Token -->|"Token Found"| Hash["scripts/verify-hash.ps1<br/>LF-Normalized SHA-256"]
     Hash -->|"Hash Mismatch"| Deny["deny<br/>SECURITY LOCK (Gate 3)"]
     Hash -->|"Hash Verified"| Allow
-    Allow --> Post["PostToolUse Hook (10s)<br/>scripts/audit-action.ps1 -> audit/audit-log.jsonl"]
+    Allow -.->|"Executes"| Post
+    Ask -.->|"If PO approves"| Post
+    ForceAsk -.->|"If PO approves"| Post
 ```
 
 ### 2. Spec-to-Release Lifecycle & Workspace Isolation
 
 ![Lifecycle and Workspace Isolation](assets/lifecycle-and-isolation.svg)
 
-For full JSON schemas, token format, canonical path validation, and script internals, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+For full JSON schemas, token format, canonical path validation, and script vs. rule enforcement boundaries, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -87,9 +90,12 @@ Builder OS does **not** optimize for "one prompt -> 10 unreviewed files in 15 se
 | **4. Strict Red-Green-Refactor (`sdd-tdd`)** | AI writes `src/` implementation first, then skips tests or writes shallow happy-path mocks. | Requires a failing test in `tests/` first, followed by lean `src/` code and post-task debt checks. | **Stops "compiled once" illusions** and leaves clean regression coverage on every feature. |
 | **5. Gate 0 Refusal on Legacy Repos (`/study`)** | Agent immediately patches a symptom in an unstudied codebase, breaking hidden invariants elsewhere. | Refuses edits until Study Permission, `study-project.ps1` structural inspection, and `-Bootstrap` complete. | **Prevents cascading regressions** in imported or half-built projects. |
 
-### Honest Scope (What Builder OS Is & Isn't)
+### Honest Scope & Script-vs-Rule Enforcement Boundaries
 - **Is:** A zero-dependency Windows PowerShell 5.1+ / `.NET SHA256` governance OS built natively for Antigravity workspaces (`AGENTS.md`, `.agents/hooks.json`, `skills/`, `subagents/`, `workflows/`).
 - **Isn't:** A hosted SaaS dashboard, a Node/Python package dependency, or a Linux/macOS bash suite (cross-platform PowerShell Core support is welcome via contributions).
+- **Script-Enforced vs. Agent-Rule-Enforced Today:**
+  - `verify-approval.ps1` deterministically gates `projects/<name>/src/` writes (active token + LF SHA-256 check) and escalates the 8 destructive/external `run_command` patterns (`force_ask`). Other project files (e.g., `registers/*.json`, `package.json`) and safe commands currently default to `allow`; `grant-approval.ps1`'s `allowedCommands` field is advisory token metadata.
+  - `new-project.ps1` and `status-project.ps1` inspect and enforce the startup `origin` remote check in PowerShell (`CONNECTED:` vs. `NOT_CONNECTED`); subsequent Gate 1, Gate 2, Gate 3 TDD, and `DELTA-*` milestone git commits/pushes are orchestrated by the agent under **Rule 13** (with `git push` still requiring PO Gate 4 approval).
 
 ---
 
@@ -331,7 +337,7 @@ Enforced across all agents via [AGENTS.md](AGENTS.md):
 Recommended settings in **GitHub Repository → Settings / About** to maximize clarity and discovery:
 - **About Description:** `Zero-dependency, human-governed AI software engineering OS with PreToolUse hooks, SHA-256 spec locks, scoped approval tokens, and crash-recoverable registers.`
 - **Topics:** `ai-agents`, `spec-driven-development`, `tdd`, `governance`, `powershell`, `human-in-the-loop`, `developer-tools`, `agentic-workflows`
-- **Social Preview Image:** Upload a `1280x640` dark banner in **Settings → General → Social preview** (or generate/export directly from `assets/`).
+- **Social Preview Image:** Upload [assets/builder-os-banner.jpg](assets/builder-os-banner.jpg) (`1376x768`, 16:9 dark banner) in **Settings → General → Social preview**.
 - **Recommended First Release (`v1.0.0`):** Tag `main` as `v1.0.0` with a summary of the 14 governance/workflow tests and self-contained verification output.
 - **High-Impact Demo Additions (Optional):**
   - Terminal GIF / screenshot showing `test-governance.ps1` catching a **Gate 3 tampered PRD (`deny`)** vs. allowing a scoped token (`allow`).

@@ -35,7 +35,7 @@
   <text class="tag" x="282" y="98">GATE 0 + RULE 14</text>
   <text class="ttl" x="282" y="118">Study &amp; Discovery</text>
   <text class="code" x="282" y="138">/study | sdd-clarify</text>
-  <text class="txt" x="282" y="158">Plain + [Tech:] options, N choices</text>
+  <text class="txt" x="282" y="158">Plain + [Tech:] &amp; N options</text>
   <text class="txt" x="282" y="174">Multi-round NG-* clarity lock</text>
 
   <path class="line" d="M 480 133 L 506 133" />
