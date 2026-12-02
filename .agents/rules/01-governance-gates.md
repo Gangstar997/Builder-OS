@@ -12,7 +12,7 @@ The following actions cannot be automated or bypassed by any agent. They require
    - No code modifications, task execution, or specification drafting may occur on unverified or external codebases without explicit PO Study Permission.
    - If pushed to bypass study, agents must strictly refuse.
 1. **Gate 1: PRD & Requirements Approval:**
-   - Must follow **Core Rule 14 Discovery**: multi-round iterative clarification using Dual-Layer formatting (plain explanation + `[Tech: ...]` tag), unbounded `[ ] 1.` dynamic `[Single-Select]`/`[Multi-Select]` options + `[ ] Custom: ...` + Quick-Reply Template, Proactive Partner Advisory on risks/contradictions, and explicit Project Owner sign-off on edge cases, security/data boundaries, and `NG-*` Non-Goals before `docs/01-prd.md` can be locked.
+   - Must follow **Core Rule 14 Discovery**: multi-round iterative clarification (a single round never closes discovery) using Dual-Layer formatting (plain-language impact + `[Tech: ...]` tag), unbounded `[ ] 1.`..`[ ] N.` dynamic `[Single-Select]`/`[Multi-Select]` options + `[ ] Custom: <type your own requirement or override>` + Quick-Reply Template (`Q1: [...] | Q2: [...] | Custom: ...`), Proactive Partner Advisory on risks/contradictions, and explicit Project Owner sign-off on **100% clarity** across edge cases, security/data boundaries, and `NG-*` Non-Goals before `docs/01-prd.md` can be locked.
    - Elicited requirements, user stories, and Gherkin acceptance criteria must be signed off by the PO before architecture design begins.
    - Registers PRD SHA-256 baseline hash in `registers/spec-register.json`.
 2. **Gate 2: System Architecture & ADR Approval:**

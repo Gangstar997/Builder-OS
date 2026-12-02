@@ -58,7 +58,7 @@ The `/help` slash command renders a structured, on-demand command and governance
 ### D. Core Rule 14 — Dual-Layer, Dynamic-Option & Iterative-Clarity Discovery
 
 During `/new`, `/study`, or `DELTA-*` change discovery:
-1. **Dual-Layer Clarity:** Every question, option, or trade-off pairs a clear plain-language explanation with a concise `[Tech: ...]` tag.
-2. **Unbounded Dynamic Options + Custom Input:** Never cap choices at 3 or 4; list `N` relevant `[ ] 1.` options marked `[Single-Select]` or `[Multi-Select]`, always end with `[ ] Custom: ...`, and provide a Quick-Reply Template.
-3. **Iterative Rounds Before Locking:** Continue follow-up discovery rounds until edge cases, security/data boundaries, and `NG-*` Non-Goals are explicitly confirmed—never lock `01-prd.md` or a `DELTA-*` revision early.
-4. **Proactive Partner Advisory:** Candidly warn against risky, contradictory, or suboptimal choices with plain + `[Tech: ...]` rationale and suggest a safer alternative.
+1. **Dual-Layer Clarity:** Every question, option, or trade-off pairs a jargon-free plain-language explanation with a concise `[Tech: ...]` technical precision tag.
+2. **Unbounded Dynamic Options + Custom Input:** Never cap choices at 3 or 4; list `N` relevant `[ ] 1.`..`[ ] N.` options marked `[Single-Select]` or `[Multi-Select]`, always end with `[ ] Custom: <type your own requirement or override>`, and provide a **Quick-Reply Template** (`Q1: [...] | Q2: [...] | Custom: ...`).
+3. **100% Clarity Before Locking:** A single round never ends discovery; BuilderOS audits every round for edge cases, security/data boundaries, and `NG-*` Non-Goals until 100% clarity is achieved and explicitly confirmed—never locking `01-prd.md` or a `DELTA-*` revision early.
+4. **Proactive Partner Advisory:** Candidly warn against risky, contradictory, or suboptimal choices with plain + `[Tech: ...]` rationale and propose a safer alternative before locking.

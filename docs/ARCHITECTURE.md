@@ -139,6 +139,6 @@ Tokens are written atomically via temp file + `Move-Item` into `registers/approv
 
 Before locking Gate 1 (`docs/01-prd.md`) or accepting any `DELTA-*` scope change, agents enforce **Core Rule 14** across `/new`, `/study`, and mid-build revisions:
 - **Dual-Layer Clarity:** Every question, option, and trade-off includes a plain-language summary paired with a `[Tech: ...]` technical specification tag.
-- **Dynamic Option UX:** Options scale dynamically (`N` relevant items—never capped at 3–4), marked `[Single-Select]` or `[Multi-Select]`, formatted as `[ ] 1.` checkboxes ending with `[ ] Custom: ...` and a copy-ready **Quick-Reply Template**.
-- **Pre-Lock Completeness Gate:** Agents conduct multi-round discovery until ambiguities, failure edge cases, security/data boundaries, and explicit `NG-*` Non-Goals are confirmed by the Project Owner.
+- **Dynamic Option UX:** Options scale dynamically (`N` relevant items—never capped at 3–4), marked `[Single-Select]` or `[Multi-Select]`, formatted as `[ ] 1.`..`[ ] N.` checkboxes ending with `[ ] Custom: <type your own requirement or override>` and a copy-ready **Quick-Reply Template** (`Q1: [...] | Q2: [...] | Custom: ...`).
+- **Pre-Lock Completeness Gate:** A single round never ends brainstorming; agents conduct follow-up rounds auditing ambiguities, failure edge cases, security/data boundaries, and explicit `NG-*` Non-Goals until 100% clarity is confirmed by the Project Owner.
 - **Proactive Partner Advisory:** Contradictory, high-risk, or over-engineered choices trigger an explicit candid advisory with plain + `[Tech: ...]` rationale and a safer alternative.
