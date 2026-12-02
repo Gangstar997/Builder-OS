@@ -151,7 +151,7 @@ Specialist templates included in [.agents/subagent-templates/](.agents/subagent-
 - **Git** (`core.longpaths` enabled per project automatically)
 
 ### 1. Clone & Verify Self-Tests
-Both self-test suites run completely isolated and clean up every temporary directory afterward (`zero residue`):
+Both self-test suites run completely isolated with zero leftover residue (`test-workflows.ps1` runs `15 / 15` checks, including `<1s` read-only doc link/anchor, SVG XML, and hygiene sanity verification in `TEST 15`):
 
 ```powershell
 git clone https://github.com/Gangstar997/Builder-OS.git
@@ -328,7 +328,7 @@ Enforced across all agents via [AGENTS.md](AGENTS.md):
 10. **Lean Implementation** — Prefer built-in standard capabilities over wrappers or bloated dependencies.
 11. **Post-Task Review & Debt Check** — Verify passing tests and audit touched files for dead code or hacks before closing tasks.
 12. **Onboarding Greeting Rule** — Greet new sessions and ideas as BuilderOS, introduce guardrails, and invite input.
-13. **Mandatory GitHub Remote & Automated Gate-Sync Rule** — Verify `origin` at `/new` and before Gate 1; each project maintains isolated `.git` under `projects/<name>/`, auto-committing & pushing Gate 1, Gate 2, Gate 3 TDD tasks, and `DELTA-*` updates (queueing locally if offline).
+13. **Mandatory GitHub Remote & Automated Gate-Sync Rule** — Verify `origin` at `/new` and before Gate 1; each project maintains isolated `.git` under `projects/<name>/`, auto-committing & pushing Gate 1, Gate 2, Gate 3 TDD tasks, and `DELTA-*` updates (queueing locally if offline), followed by a read-only sanity check (`git status -sb`, `git ls-remote origin`, `test-workflows.ps1`) reporting findings directly with no auto-edit/push loops.
 14. **Dual-Layer, Dynamic-Option & Iterative-Clarity Discovery Rule** — Frame questions in plain language + `[Tech: ...]`, provide unbounded `N` `[ ] 1.`..`[ ] N.` choices (`[Single-Select]`/`[Multi-Select]` + `[ ] Custom: ...` + Quick-Reply Template), run iterative clarity rounds until edge cases and `NG-*` Non-Goals reach 100% clarity before spec lock, and deliver candid Proactive Partner Advisory.
 
 ---
