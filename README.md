@@ -84,6 +84,7 @@ BuilderOS briefly introduces its core guarantees (SHA-256 spec-locking, pre-writ
   1. **Immutable Version History:** Locked PRD/Architecture hashes, `DELTA` changes, and passing TDD milestones are backed up safely.
   2. **Disaster & Crash Protection:** Prevents loss of code, registers, or audit trails across machines or session resets.
 - Offers automatic `gh` repo creation/linking or manual URL linking (`https://github.com/<username>/<repo>.git`) with non-blocking `-SkipGitHubPrompt` / CI detection.
+- Once `origin` is connected inside the project's isolated `.git` (`projects/<name>/`), BuilderOS automatically commits and pushes milestone checkpoints after Gate 1 lock, Gate 2 lock, passing Gate 3 TDD tasks, and approved `DELTA-*` updates (queueing locally if offline). Run `/help` anytime for the full interactive reference.
 
 ---
 
@@ -132,6 +133,7 @@ Every workflow in [.agents/workflows/](.agents/workflows) is backed by an atomic
 | `/export` | `scripts/export-project.ps1` | Produces a dual-folder portable export: clean `release/` application code + `<project>/` governance memory + `export-manifest.json`. |
 | `/import` | `scripts/import-project.ps1` | Restores an exported project into `projects/<name>/`, syncs fresh host OS rules, and verifies SHA-256 integrity (`[DRIFT]` alert on mismatch). |
 | `/delete` | `scripts/delete-project.ps1` | Enforces canonical containment, displays file/size summary, requires `YES` confirmation, handles Windows read-only `.git` objects, and audits removal. |
+| `/help` | `.agents/workflows/help.md` | Displays interactive reference for all slash commands, Governance Gates (`0`–`5` + `DELTA-*`), and automated GitHub checkpoint rules. |
 | — | `scripts/verify-hash.ps1` | Computes deterministic LF-normalized UTF-8 SHA-256 digests. |
 | — | `scripts/grant-approval.ps1` | Issues time-bounded Task Approval Tokens bound to a specification hash and target file manifest. |
 
@@ -153,7 +155,7 @@ builder-os/
 │   ├── skills/                     # 6 native SDD skills (clarify, prd, architecture, tdd, adversarial-review, study)
 │   ├── subagents/                  # 6 active role definitions
 │   ├── subagent-templates/         # 3 specialist role blueprints
-│   └── workflows/                  # Operational workflows (/delete, /export, /import, /status, /study)
+│   └── workflows/                  # Operational workflows (/delete, /export, /help, /import, /status, /study)
 ├── scripts/                        # 14 zero-dependency PowerShell governance & test scripts
 ├── templates/
 │   └── standard-project/           # Clean project scaffold with 5 JSON registers & ADR template
@@ -239,7 +241,7 @@ Enforced workspace-wide via [AGENTS.md](AGENTS.md):
 10. **Lean Implementation** — Prefer built-in standard capabilities over extra files, wrappers, or bloated dependencies.
 11. **Post-Task Review & Debt Check** — Verify passing tests and audit touched files for dead code or shortcuts before completion.
 12. **Onboarding Greeting Rule** — Greet new sessions and project ideas as BuilderOS, summarize core guardrails, and invite the Project Owner's idea.
-13. **Mandatory GitHub Remote Gate** — Verify `origin` is connected at `/new` and before Gate 1 / writing code for immutable version history and crash protection.
+13. **Mandatory GitHub Remote & Automated Gate-Sync Rule** — Verify `origin` is connected at `/new` and before Gate 1; each project maintains isolated `.git` under `projects/<name>/`, auto-committing & pushing Gate 1, Gate 2, Gate 3 TDD tasks, and `DELTA-*` checkpoints (queueing locally if offline).
 
 ---
 

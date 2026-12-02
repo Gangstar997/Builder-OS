@@ -125,3 +125,10 @@ Tokens are written atomically via temp file + `Move-Item` into `registers/approv
 `scripts/study-project.ps1` scans any project in `projects/<name>/` and classifies it as either:
 - **`NATIVE_OS`:** Verifies specification hashes and prints immediate crash-recovery resumption guidance.
 - **`EXTERNAL_OR_INCOMPLETE`:** Refuses implementation until explicit Project Owner Study Permission is granted. Passing `-Bootstrap` initializes the 5 standard registers, governance directories, `00-constitution.md`, `ADR-001-template.md`, and local Git repository without overwriting existing application source code.
+
+---
+
+## 7. Operational Help (`/help`) & Automated Gate-Sync Git Versioning
+
+- **Command Reference (`.agents/workflows/help.md`):** Invoking `/help` outputs the full operational command reference (`/new`, `/status`, `/switch`, `/study`, `/export`, `/import`, `/delete`, `/help`), the Gate `0`–`5` lifecycle + `DELTA-*` workflow, and Git/GitHub automation rules.
+- **Isolated Per-Project `.git` & Automated Gate Checkpoints (`Rule 13`):** Every project in `projects/<name>/` maintains an isolated `.git` repository on `main`. Once `origin` is configured at startup, BuilderOS automatically commits and pushes milestone checkpoints after **Gate 1 PRD lock**, **Gate 2 Architecture lock**, **passing Gate 3 TDD tasks**, and **approved `DELTA-*` revisions**, safely queueing commits in the project's local `.git` history if offline.
