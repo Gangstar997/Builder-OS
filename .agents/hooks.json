@@ -1,0 +1,29 @@
+{
+  "governance-gate": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$ws = if (Test-Path '.\\scripts\\verify-approval.ps1') { '.' } elseif (Test-Path '..\\scripts\\verify-approval.ps1') { '..' } else { (Get-Location).Path }; & \\\"$ws\\scripts\\verify-approval.ps1\\\"\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$ws = if (Test-Path '.\\scripts\\audit-action.ps1') { '.' } elseif (Test-Path '..\\scripts\\audit-action.ps1') { '..' } else { (Get-Location).Path }; & \\\"$ws\\scripts\\audit-action.ps1\\\"\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

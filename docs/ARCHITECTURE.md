@@ -1,0 +1,127 @@
+# Builder OS — Technical Architecture & Hook Reference
+
+**Author:** Babu Singh  
+**Runtime:** Windows PowerShell 5.1+ / .NET (`System.Security.Cryptography.SHA256`) + Git  
+**External Dependencies:** Zero
+
+---
+
+## 1. Execution & Interception Pipeline
+
+Builder OS enforces deterministic governance around AI coding agents using `.agents/hooks.json` (`governance-gate`). Every mutating tool invocation is evaluated locally on disk before execution and recorded afterward:
+
+```text
+  Tool Call (write_file | edit_file | run_command | *)
+         │
+         ▼
+  ┌──────────────────────────────────────────────────────────┐
+  │ PreToolUse Hook (.agents/hooks.json -> 15s timeout)      │
+  │ Script: scripts/verify-approval.ps1                      │
+  └──────┬─────────────────────────────┬─────────────────────┘
+         │ run_command                 │ write_file / edit_file
+         ▼                             ▼
+  Gate 4 Pattern Check         Path Classification (Normalized /)
+   ├─ git push / npm publish    ├─ /docs/drafts/, /docs/*.md,
+   ├─ rmdir /s / Remove-Item       /templates/, /.agents/, /tests/
+   ├─ drop database / table        └─> ALLOW
+   ├─ format <drive>: / net user
+   └─> force_ask (else allow)   └─ /projects/<name>/src/
+                                   │
+                                   ├─ Look up active, non-expired token
+                                   │  in registers/approval-register.json
+                                   │  covering target file path
+                                   │   └─ Missing/expired ─> ASK
+                                   │
+                                   └─ Verify spec SHA-256 via verify-hash.ps1
+                                       ├─ Hash matches     ─> ALLOW
+                                       └─ Hash mismatch    ─> DENY (Gate 3 Lock)
+         │
+         ▼
+  Tool Executes (when allowed / authorized)
+         │
+         ▼
+  ┌──────────────────────────────────────────────────────────┐
+  │ PostToolUse Hook (.agents/hooks.json -> 10s timeout)     │
+  │ Script: scripts/audit-action.ps1                         │
+  │ Appends UTF-8 JSON line to audit/audit-log.jsonl         │
+  └──────────────────────────────────────────────────────────┘
+```
+
+### Decision Semantics (`scripts/verify-approval.ps1`)
+| Decision | Trigger Condition | Outcome |
+| :--- | :--- | :--- |
+| `allow` | Safe command, drafting docs/templates/rules/tests, or `src/` write backed by a valid non-expired token + matching spec SHA-256 | Executes autonomously without prompt fatigue |
+| `ask` | Write to `projects/<name>/src/` without an active, unexpired token covering the file (or unhandled evaluation exception) | Prompts the Project Owner |
+| `force_ask` | Command matching Gate 4 destructive/external regex patterns | Hard confirmation escalation to Project Owner |
+| `deny` | Active token exists, but `specPath` SHA-256 does not match `documentSha256` | Blocked immediately (`SECURITY LOCK (Gate 3)`) |
+
+---
+
+## 2. Deterministic Cryptographic Hashing (`scripts/verify-hash.ps1`)
+
+Git `core.autocrlf` differences across environments frequently invalidate naive file hashes. `verify-hash.ps1` guarantees deterministic hashes by:
+1. Reading raw file text (`[System.IO.File]::ReadAllText`).
+2. Normalizing all `\r\n` and `\r` line endings to `\n` (`LF`).
+3. Encoding as UTF-8 bytes and hashing with `System.Security.Cryptography.SHA256`.
+4. Outputting a 64-character lowercase hexadecimal digest.
+
+---
+
+## 3. On-Disk Project State & Registers
+
+Each project under `projects/<project-name>/` is scaffolded from `templates/standard-project/` and maintains its complete state on disk so sessions never depend on chat memory:
+
+| File | Schema / Role |
+| :--- | :--- |
+| `registers/project-register.json` | Lifecycle stage (`IDEA`, `SPECIFY`, `ARCHITECT`, `BUILD`, `RELEASE`), version, and owner |
+| `registers/spec-register.json` | Registered specifications (`specPath`, expected `documentSha256`, `LOCKED` status) |
+| `registers/decision-register.json` | Indexed Architecture Decision Records (`docs/adr/`) |
+| `registers/task-register.json` | Atomic task breakdown (`TASK-001`..`TASK-NNN`) and completion status |
+| `registers/approval-register.json` | Scoped execution tokens issued by `scripts/grant-approval.ps1` |
+| `audit/audit-log.jsonl` | Chronological project-level audit events |
+
+### Task Approval Token Format (`scripts/grant-approval.ps1`)
+Tokens are written atomically via temp file + `Move-Item` into `registers/approval-register.json`:
+
+```json
+{
+  "approvalId": "APP-TASK-001-20261202-043000",
+  "projectId": "my-service",
+  "taskId": "TASK-001",
+  "specPath": "docs\\02-architecture.md",
+  "documentSha256": "<64-char-sha256>",
+  "allowedFiles": ["src\\index.ts", "tests\\index.test.ts"],
+  "allowedCommands": ["npm test", "npm run test", "pytest"],
+  "status": "ACTIVE",
+  "authorizedBy": "ProjectOwner",
+  "timestampUtc": "2026-12-02T04:30:00.0000000Z",
+  "expiresAtUtc": "2026-12-02T12:30:00.0000000Z"
+}
+```
+
+---
+
+## 4. Multi-Project Isolation & Context Switching
+
+- **Single Active Context (`.agents/active-context.json`):** Stores `{ "activeProject": "<name>|null", "updatedAtUtc": "...", "updatedBy": "..." }` via atomic write in `switch-project.ps1`, `new-project.ps1`, `import-project.ps1`, and `delete-project.ps1`.
+- **Canonical Path Containment:** `status-project.ps1`, `switch-project.ps1`, `study-project.ps1`, `export-project.ps1`, `import-project.ps1`, and `delete-project.ps1` validate project names against `^[a-zA-Z0-9_\-]+$` and verify canonical `GetFullPath()` containment inside `projects/` before touching the filesystem.
+- **Same-Chat Isolation Rule:** Agents refuse implicit cross-project bleed and require explicit confirmation + `/switch <project-name>` before changing project context mid-session.
+
+---
+
+## 5. Separated Export & Cross-Machine Import
+
+`scripts/export-project.ps1` separates deliverable code from OS governance artifacts into two sibling directories under `<destination>\<project-name>\`:
+- `release\` — Clean runnable application files (`src/`, `tests/`, configs, etc.) with **zero** OS governance clutter (`docs/`, `registers/`, `audit/`, `.agents/`, `AGENTS.md` stripped).
+- `<project-name>\` — Complete governance memory (`docs/`, `registers/`, `audit/`, `.agents/rules.json`, `AGENTS.md`).
+- Root `export-manifest.json` & `README.md` — Records `projectName`, `lifecycleStage`, `tasksSummary`, and `lockedSpecHashes`.
+
+`scripts/import-project.ps1` restores both trees into `projects/<project-name>`, syncs fresh host `.agents/rules.json` rules, validates every locked spec hash (flagging `[DRIFT]` immediately if tampered), and prints a live state summary.
+
+---
+
+## 6. Gate 0 Legacy & Imported Codebase Onboarding
+
+`scripts/study-project.ps1` scans any project in `projects/<name>/` and classifies it as either:
+- **`NATIVE_OS`:** Verifies specification hashes and prints immediate crash-recovery resumption guidance.
+- **`EXTERNAL_OR_INCOMPLETE`:** Refuses implementation until explicit Project Owner Study Permission is granted. Passing `-Bootstrap` initializes the 5 standard registers, governance directories, `00-constitution.md`, `ADR-001-template.md`, and local Git repository without overwriting existing application source code.
