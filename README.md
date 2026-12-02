@@ -72,6 +72,21 @@ For full schema details, hook JSON payloads, and line-ending normalization inter
 
 ---
 
+## First-Run Onboarding & GitHub Remote Gate
+
+Whenever a user opens a new session, shares a new project idea, or initializes a project, **Builder OS** greets them cleanly under the **Onboarding Greeting Rule** ([AGENTS.md](AGENTS.md) Rule 12):
+
+> *"Hey there, it's BuilderOS — your human-governed AI Development Organization OS. How can I help you today?"*
+
+BuilderOS briefly introduces its core guarantees (SHA-256 spec-locking, pre-write approval hooks, strict TDD gates, and multi-project isolation) and enforces the **Mandatory GitHub Remote Gate** during `/new` (`new-project.ps1`) and before Gate 1 (`status-project.ps1`):
+- Checks `git remote get-url origin` (`CONNECTED: <url>` vs. `NOT_CONNECTED`) and `gh auth status`.
+- Explains upfront why a remote repository is required before locking specs or writing code:
+  1. **Immutable Version History:** Locked PRD/Architecture hashes, `DELTA` changes, and passing TDD milestones are backed up safely.
+  2. **Disaster & Crash Protection:** Prevents loss of code, registers, or audit trails across machines or session resets.
+- Offers automatic `gh` repo creation/linking or manual URL linking (`https://github.com/<username>/<repo>.git`) with non-blocking `-SkipGitHubPrompt` / CI detection.
+
+---
+
 ## Six Hard Governance Gates
 
 Defined in [.agents/rules/01-governance-gates.md](.agents/rules/01-governance-gates.md) and enforced across skills, workflows, and scripts:
@@ -126,7 +141,7 @@ Every workflow in [.agents/workflows/](.agents/workflows) is backed by an atomic
 
 ```text
 builder-os/
-├── AGENTS.md                       # Core Rules 1-11 & slash-command registry
+├── AGENTS.md                       # Core Rules 1-13 & slash-command registry
 ├── README.md                       # Project documentation
 ├── LICENSE                         # MIT License (Babu Singh, 2026)
 ├── docs/
@@ -167,9 +182,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-workflows.ps1
 - `test-governance.ps1` verifies SHA-256 computation, project scaffolding, approval token issuance, and all 5 `PreToolUse` hook decisions (`allow`, `ask`, `force_ask`, and Gate 3 `deny` on tampered spec).
 - `test-workflows.ps1` runs 14 end-to-end tests across `/export`, `/import`, `/delete`, `/study`, `/status`, `/switch`, path traversal rejection, `[DRIFT]` tamper detection, and audit logging.
 
-### 2. Create an Isolated Project
+### 2. Create an Isolated Project & Link GitHub
 ```powershell
+# Interactive startup (prompts to link empty GitHub repo or auto-create via gh)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api"
+
+# Or link directly / skip prompt in CI
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api" -RepoUrl "https://github.com/<username>/payments-api.git"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api" -SkipGitHubPrompt
 ```
 
 ### 3. Lock Specifications & Grant a Scoped Task Token
@@ -204,7 +224,7 @@ This outputs `C:\exports\payments-api\release\` (clean application code with zer
 
 ---
 
-## Core Operating Rules (1–11)
+## Core Operating Rules (1–13)
 
 Enforced workspace-wide via [AGENTS.md](AGENTS.md):
 1. **Human Authority** — Project Owner holds sole sign-off on destructive, architectural, and release actions.
@@ -218,6 +238,8 @@ Enforced workspace-wide via [AGENTS.md](AGENTS.md):
 9. **Crash & State Reconstruction** — Always reconstruct state from on-disk registers via `/status`.
 10. **Lean Implementation** — Prefer built-in standard capabilities over extra files, wrappers, or bloated dependencies.
 11. **Post-Task Review & Debt Check** — Verify passing tests and audit touched files for dead code or shortcuts before completion.
+12. **Onboarding Greeting Rule** — Greet new sessions and project ideas as BuilderOS, summarize core guardrails, and invite the Project Owner's idea.
+13. **Mandatory GitHub Remote Gate** — Verify `origin` is connected at `/new` and before Gate 1 / writing code for immutable version history and crash protection.
 
 ---
 

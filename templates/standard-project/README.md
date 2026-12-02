@@ -8,7 +8,8 @@ This initiative was instantiated from the Human-Governed AI Software Development
 
 Every initiative progresses through standard governance gates:
 
-1. **Stage 1: Discovery & Clarification**
+1. **Stage 1: Discovery & Clarification (GitHub Remote Gate Required Before Gate 1)**
+   - Verify `git remote get-url origin` is connected (and push initial baseline commit) for immutable version history and disaster/crash protection.
    - Requirements elicitation with the Project Owner (`sdd-clarify`).
    - Draft notes authored in `docs/drafts/`.
 2. **Stage 2: PRD Specification (Gate 1 Sign-Off)**

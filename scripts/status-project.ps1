@@ -24,6 +24,17 @@ function Get-ActiveProjectName {
     return $null
 }
 
+# Helper to inspect project GitHub origin remote
+function Get-GitHubRemoteStatus([string]$ProjDir) {
+    if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $ProjDir ".git"))) {
+        $url = (& git -C $ProjDir remote get-url origin 2>$null)
+        if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace("$url")) {
+            return "CONNECTED: $("$url".Trim())"
+        }
+    }
+    return "NOT_CONNECTED"
+}
+
 # -------------------------------------------------------------
 # MODE A: Enumerate All Projects (-All)
 # -------------------------------------------------------------
@@ -85,6 +96,8 @@ if ($All) {
             } catch {}
         }
 
+        $remoteStatus = Get-GitHubRemoteStatus $dir.FullName
+
         $summaryList.Add([PSCustomObject]@{
             Active         = if ($isActive) { "[ACTIVE]" } else { " " }
             ProjectName    = $pName
@@ -92,6 +105,7 @@ if ($All) {
             Version        = $version
             Tasks          = "$tasksCompleted / $tasksTotal"
             SpecIntegrity  = if ($hasDrift) { "DRIFT_DETECTED" } else { "VERIFIED" }
+            GitHubRemote   = $remoteStatus
             Location       = $dir.FullName
         })
     }
@@ -102,7 +116,7 @@ if ($All) {
         Write-Host "==========================================================" -ForegroundColor Cyan
         Write-Host "ORGANIZATION OS: ALL PROJECTS SUMMARY" -ForegroundColor Cyan
         Write-Host "==========================================================" -ForegroundColor Cyan
-        $summaryList | Format-Table -Property Active, ProjectName, Stage, Version, Tasks, SpecIntegrity -AutoSize
+        $summaryList | Format-Table -Property Active, ProjectName, Stage, Version, Tasks, SpecIntegrity, GitHubRemote -AutoSize
     }
     exit 0
 }
@@ -251,10 +265,13 @@ foreach ($tok in $appReg) {
 
 # 3. Crash Recovery & Next Recommended Action
 $currentStage = if ($projReg -and $projReg.stage) { $projReg.stage } else { "IDEA" }
+$remoteStatus = Get-GitHubRemoteStatus $projectDir
 $nextStep = ""
 
 if ($anySpecDrift) {
     $nextStep = "CRITICAL: Specification drift detected! Restore approved file or request formal Specification Delta from Project Owner."
+} elseif ($remoteStatus -eq "NOT_CONNECTED" -and (-not $prdLocked)) {
+    $nextStep = "GitHub Remote Gate (NOT_CONNECTED): Connect an empty GitHub repository (origin) before Gate 1 PRD locking for immutable history & crash protection, then complete Stage 1 (PRD Drafting)."
 } elseif ($currentStage -eq "IDEA" -or (-not (Test-Path $prdFile))) {
     $nextStep = "Stage 1 (PRD Drafting): Elicit requirements using sdd-clarify/sdd-prd and request Gate 1 Sign-Off."
 } elseif (-not $prdLocked) {
@@ -283,6 +300,7 @@ $fullReport = [PSCustomObject]@{
     Stage                = $currentStage
     Version              = if ($projReg.version) { $projReg.version } else { "1.0.0" }
     Owner                = if ($projReg.owner) { $projReg.owner } else { "ProjectOwner" }
+    GitHubRemote         = $remoteStatus
     SpecDrift            = $anySpecDrift
     Specifications       = $specReport
     DecisionsCount       = $decReg.Count
@@ -303,9 +321,17 @@ if ($Json) {
     Write-Host "Lifecycle Stage     : $($fullReport.Stage)" -ForegroundColor Yellow
     Write-Host "Version             : $($fullReport.Version)" -ForegroundColor White
     Write-Host "Owner               : $($fullReport.Owner)" -ForegroundColor White
+    Write-Host "GitHub Remote       : $($fullReport.GitHubRemote)" -ForegroundColor $(if ($fullReport.GitHubRemote -eq "NOT_CONNECTED") { "Yellow" } else { "Green" })
     Write-Host "ADRs Registered     : $($fullReport.DecisionsCount)" -ForegroundColor White
     Write-Host "Tasks Progress      : $($fullReport.TasksCompleted) / $($fullReport.TasksTotal) completed" -ForegroundColor White
     Write-Host "Active Token Scopes : $($fullReport.ActiveApprovalTokens) active" -ForegroundColor White
+
+    if ($fullReport.GitHubRemote -eq "NOT_CONNECTED" -and (-not $prdLocked)) {
+        Write-Host "`n--- GITHUB REMOTE CONNECTION GATE ---" -ForegroundColor Yellow
+        Write-Host "  Connect an empty GitHub repo (git remote add origin <url>) before Gate 1 for:" -ForegroundColor Gray
+        Write-Host "    1. Immutable Version History (locked PRD/Architecture hashes, DELTA changes, TDD milestones)" -ForegroundColor Gray
+        Write-Host "    2. Disaster & Crash Protection (zero loss of code, registers, or audit trails)" -ForegroundColor Gray
+    }
 
     Write-Host "`n--- SPECIFICATION HASH INTEGRITY ---" -ForegroundColor Yellow
     if ($specReport.Count -gt 0) {
