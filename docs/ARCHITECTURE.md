@@ -132,3 +132,13 @@ Tokens are written atomically via temp file + `Move-Item` into `registers/approv
 
 - **Command Reference (`.agents/workflows/help.md`):** Invoking `/help` outputs the full operational command reference (`/new`, `/status`, `/switch`, `/study`, `/export`, `/import`, `/delete`, `/help`), the Gate `0`–`5` lifecycle + `DELTA-*` workflow, and Git/GitHub automation rules.
 - **Isolated Per-Project `.git` & Automated Gate Checkpoints (`Rule 13`):** Every project in `projects/<name>/` maintains an isolated `.git` repository on `main`. Once `origin` is configured at startup, BuilderOS automatically commits and pushes milestone checkpoints after **Gate 1 PRD lock**, **Gate 2 Architecture lock**, **passing Gate 3 TDD tasks**, and **approved `DELTA-*` revisions**, safely queueing commits in the project's local `.git` history if offline.
+
+---
+
+## 8. Structured Iterative Discovery Protocol (`Core Rule 14`)
+
+Before locking Gate 1 (`docs/01-prd.md`) or accepting any `DELTA-*` scope change, agents enforce **Core Rule 14** across `/new`, `/study`, and mid-build revisions:
+- **Dual-Layer Clarity:** Every question, option, and trade-off includes a plain-language summary paired with a `[Tech: ...]` technical specification tag.
+- **Dynamic Option UX:** Options scale dynamically (`N` relevant items—never capped at 3–4), marked `[Single-Select]` or `[Multi-Select]`, formatted as `[ ] 1.` checkboxes ending with `[ ] Custom: ...` and a copy-ready **Quick-Reply Template**.
+- **Pre-Lock Completeness Gate:** Agents conduct multi-round discovery until ambiguities, failure edge cases, security/data boundaries, and explicit `NG-*` Non-Goals are confirmed by the Project Owner.
+- **Proactive Partner Advisory:** Contradictory, high-risk, or over-engineered choices trigger an explicit candid advisory with plain + `[Tech: ...]` rationale and a safer alternative.

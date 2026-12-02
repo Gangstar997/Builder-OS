@@ -52,3 +52,13 @@ The `/help` slash command renders a structured, on-demand command and governance
   3. **Each passing Gate 3 TDD task**
   4. **Approved `DELTA-*` specification updates**
 - **Offline Safety Queueing:** If disconnected from the network, milestone commits still record cleanly to `projects/<project-name>/.git` locally and sync queued commits on the next online checkpoint.
+
+---
+
+### D. Core Rule 14 — Dual-Layer, Dynamic-Option & Iterative-Clarity Discovery
+
+During `/new`, `/study`, or `DELTA-*` change discovery:
+1. **Dual-Layer Clarity:** Every question, option, or trade-off pairs a clear plain-language explanation with a concise `[Tech: ...]` tag.
+2. **Unbounded Dynamic Options + Custom Input:** Never cap choices at 3 or 4; list `N` relevant `[ ] 1.` options marked `[Single-Select]` or `[Multi-Select]`, always end with `[ ] Custom: ...`, and provide a Quick-Reply Template.
+3. **Iterative Rounds Before Locking:** Continue follow-up discovery rounds until edge cases, security/data boundaries, and `NG-*` Non-Goals are explicitly confirmed—never lock `01-prd.md` or a `DELTA-*` revision early.
+4. **Proactive Partner Advisory:** Candidly warn against risky, contradictory, or suboptimal choices with plain + `[Tech: ...]` rationale and suggest a safer alternative.

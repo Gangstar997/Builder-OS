@@ -12,13 +12,14 @@ The following actions cannot be automated or bypassed by any agent. They require
    - No code modifications, task execution, or specification drafting may occur on unverified or external codebases without explicit PO Study Permission.
    - If pushed to bypass study, agents must strictly refuse.
 1. **Gate 1: PRD & Requirements Approval:**
+   - Must follow **Core Rule 14 Discovery**: multi-round iterative clarification using Dual-Layer formatting (plain explanation + `[Tech: ...]` tag), unbounded `[ ] 1.` dynamic `[Single-Select]`/`[Multi-Select]` options + `[ ] Custom: ...` + Quick-Reply Template, Proactive Partner Advisory on risks/contradictions, and explicit Project Owner sign-off on edge cases, security/data boundaries, and `NG-*` Non-Goals before `docs/01-prd.md` can be locked.
    - Elicited requirements, user stories, and Gherkin acceptance criteria must be signed off by the PO before architecture design begins.
    - Registers PRD SHA-256 baseline hash in `registers/spec-register.json`.
 2. **Gate 2: System Architecture & ADR Approval:**
    - System design, database schemas, API contracts, and technology stack selection must be signed off by the PO before technical task breakdown.
    - Registers Architecture SHA-256 baseline hash in `registers/spec-register.json`.
 3. **Gate 3: Scope & Specification Drift:**
-   - Any proposed modification to approved PRDs or Architecture requires a formal Specification Delta proposal and PO re-approval.
+   - Any proposed modification to approved PRDs or Architecture requires a formal `DELTA-*` Specification Delta proposal resolved via iterative Rule 14 clarity rounds and PO re-approval before re-locking hashes.
    - Modifying an approved document hash automatically invalidates all existing implementation task approvals.
 4. **Gate 4: Destructive & External Shell Execution:**
    - Any shell command matching destructive patterns (`git push`, package deployment, external network outbound calls, file deletion outside project scope) triggers a hard block or `force_ask` confirmation prompt.

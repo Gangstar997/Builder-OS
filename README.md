@@ -85,6 +85,7 @@ BuilderOS briefly introduces its core guarantees (SHA-256 spec-locking, pre-writ
   2. **Disaster & Crash Protection:** Prevents loss of code, registers, or audit trails across machines or session resets.
 - Offers automatic `gh` repo creation/linking or manual URL linking (`https://github.com/<username>/<repo>.git`) with non-blocking `-SkipGitHubPrompt` / CI detection.
 - Once `origin` is connected inside the project's isolated `.git` (`projects/<name>/`), BuilderOS automatically commits and pushes milestone checkpoints after Gate 1 lock, Gate 2 lock, passing Gate 3 TDD tasks, and approved `DELTA-*` updates (queueing locally if offline). Run `/help` anytime for the full interactive reference.
+- During `/new`, `/study`, and `DELTA-*` discovery, **Core Rule 14** enforces Dual-Layer clarity (plain explanation + `[Tech: ...]`), unbounded dynamic `[ ] 1.` options (`[Single-Select]`/`[Multi-Select]` + `[ ] Custom: ...` + Quick-Reply Templates), multi-round confirmation of edge cases and `NG-*` Non-Goals, and Proactive Partner Advisory before locking any spec.
 
 ---
 
@@ -143,7 +144,7 @@ Every workflow in [.agents/workflows/](.agents/workflows) is backed by an atomic
 
 ```text
 builder-os/
-├── AGENTS.md                       # Core Rules 1-13 & slash-command registry
+├── AGENTS.md                       # Core Rules 1-14 & slash-command registry
 ├── README.md                       # Project documentation
 ├── LICENSE                         # MIT License (Babu Singh, 2026)
 ├── docs/
@@ -226,7 +227,7 @@ This outputs `C:\exports\payments-api\release\` (clean application code with zer
 
 ---
 
-## Core Operating Rules (1–13)
+## Core Operating Rules (1–14)
 
 Enforced workspace-wide via [AGENTS.md](AGENTS.md):
 1. **Human Authority** — Project Owner holds sole sign-off on destructive, architectural, and release actions.
@@ -242,6 +243,7 @@ Enforced workspace-wide via [AGENTS.md](AGENTS.md):
 11. **Post-Task Review & Debt Check** — Verify passing tests and audit touched files for dead code or shortcuts before completion.
 12. **Onboarding Greeting Rule** — Greet new sessions and project ideas as BuilderOS, summarize core guardrails, and invite the Project Owner's idea.
 13. **Mandatory GitHub Remote & Automated Gate-Sync Rule** — Verify `origin` is connected at `/new` and before Gate 1; each project maintains isolated `.git` under `projects/<name>/`, auto-committing & pushing Gate 1, Gate 2, Gate 3 TDD tasks, and `DELTA-*` checkpoints (queueing locally if offline).
+14. **Dual-Layer, Dynamic-Option & Iterative-Clarity Discovery Rule** — Present questions/trade-offs in plain language + `[Tech: ...]`, provide unbounded dynamic `[ ] 1.` checkboxes (`[Single-Select]`/`[Multi-Select]` + `[ ] Custom: ...` + Quick-Reply Template), iterate until edge cases and `NG-*` Non-Goals are confirmed before locking specs, and offer Proactive Partner Advisory.
 
 ---
 
