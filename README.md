@@ -1,6 +1,6 @@
 <div align="center">
 
-![Builder OS — Human-Governed AI Engineering](assets/builder-os-banner.jpg)
+![Builder OS — Hook-Enforced Governance & SHA-256 Locks for AI Coding](assets/builder-os-banner.png)
 
 # Builder OS
 
@@ -338,7 +338,7 @@ Enforced across all agents via [AGENTS.md](AGENTS.md):
 Recommended settings in **GitHub Repository → Settings / About** to maximize clarity and discovery:
 - **About Description:** `Zero-dependency, human-governed AI software engineering OS with PreToolUse hooks, SHA-256 spec locks, scoped approval tokens, and crash-recoverable registers.`
 - **Topics:** `ai-agents`, `spec-driven-development`, `tdd`, `governance`, `powershell`, `human-in-the-loop`, `developer-tools`, `agentic-workflows`
-- **Social Preview Image:** Upload [assets/builder-os-banner.jpg](assets/builder-os-banner.jpg) (`1376x768`, 16:9 dark banner) in **Settings → General → Social preview**.
+- **Social Preview Image:** Upload [assets/builder-os-banner.png](assets/builder-os-banner.png) (`1280×640`, exact `2:1` GitHub Social Preview) in **Settings → General → Social preview** (and optional `1:1` avatar/org mark: [assets/builder-os-icon.png](assets/builder-os-icon.png), `500×500`).
 - **Recommended First Release (`v1.0.0`):** Tag `main` as `v1.0.0` with a summary of the 15 workflow tests, empirical governance hook suite, and self-contained verification output.
 - **High-Impact Demo Additions (Optional):**
   - Terminal GIF / screenshot showing `test-governance.ps1` catching a **Gate 3 tampered PRD (`deny`)** vs. allowing a scoped token (`allow`).
