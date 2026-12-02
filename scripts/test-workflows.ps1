@@ -631,7 +631,7 @@ try {
         $forbiddenPattern = ('C:\\Use' + 'rs\\|babu' + 'j|getme' + '1199|super' + 'power|ob' + 'ra|anthr' + 'opic|cla' + 'ude|cur' + 'sor|wind' + 'surf|copi' + 'lot')
         $scanFiles = @(Get-ChildItem -LiteralPath $wsRoot -Recurse -File -Force | Where-Object {
             $relItem = $_.FullName.Replace($wsRoot + '\', '')
-            ($relItem -notmatch '^(\.git|projects|audit)\\') -and ($_.Extension -notmatch '\.(jpg|png)$')
+            ($relItem -notmatch '^(\.git|projects|audit)\\') -and ($relItem -notmatch '(^|\\)\.git(\\|$)') -and ($_.Extension -notmatch '\.(jpg|png)$')
         })
         foreach ($sf in $scanFiles) {
             $hit = Select-String -LiteralPath $sf.FullName -Pattern $forbiddenPattern -CaseSensitive:$false
