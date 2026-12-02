@@ -28,5 +28,5 @@ Clean any temporary `audit/` logs created during test runs before committing so 
 
 ## Pull Request Expectations
 - Reference which script, hook, rule, or workflow doc changed and why.
-- Include exact test output from `test-governance.ps1` and `test-workflows.ps1` (`14 / 14 TESTS PASSED`).
+- Include exact test output from `test-governance.ps1` and `test-workflows.ps1` (`15 / 15 TESTS PASSED`).
 - Keep changes focused and minimal without breaking existing hook JSON contracts (`allow`, `ask`, `force_ask`, `deny`).

@@ -52,6 +52,7 @@ The `/help` slash command renders a structured, on-demand command and governance
   3. **Each passing Gate 3 TDD task**
   4. **Approved `DELTA-*` specification updates**
 - **Offline Safety Queueing:** If disconnected from the network, milestone commits still record cleanly to `projects/<project-name>/.git` locally and sync queued commits on the next online checkpoint.
+- **Post-Push Read-Only Verification:** After milestone pushes or documentation updates, run a fast read-only check (`git status -sb`, `git ls-remote origin`, and `scripts/test-workflows.ps1` doc/link sanity check) and report findings rather than looping edits/pushes automatically.
 
 ---
 

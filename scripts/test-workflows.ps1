@@ -17,7 +17,7 @@ $contextFile = Join-Path $wsRoot ".agents\active-context.json"
 $originalContext = if (Test-Path $contextFile) { Get-Content $contextFile -Raw } else { $null }
 
 $passes = 0
-$total = 14
+$total = 15
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "STARTING WORKFLOW VERIFICATION TEST SUITE (ISOLATED MODE)" -ForegroundColor Cyan
@@ -564,6 +564,90 @@ try {
         }
     } catch {
         Write-Host "TEST 14 FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    }
+
+    # -------------------------------------------------------------
+    # TEST 15: Fast Read-Only Doc Links, SVG XML & Hygiene Sanity Check
+    # -------------------------------------------------------------
+    Write-Host "`n=== TEST 15: Read-Only Doc Links, SVG XML & Hygiene Sanity Check ===" -ForegroundColor Yellow
+    try {
+        $sanityFailures = [System.Collections.Generic.List[string]]::new()
+
+        $isDistributionRepo = Test-Path -LiteralPath (Join-Path $wsRoot "LICENSE")
+        $releaseOnlyTargets = @("LICENSE", "CONTRIBUTING.md", "CHANGELOG.md", ".github")
+
+        foreach ($relDoc in @("README.md", "docs\ARCHITECTURE.md")) {
+            $docPath = Join-Path $wsRoot $relDoc
+            if (-not (Test-Path -LiteralPath $docPath)) { continue }
+
+            $docDir = Split-Path -Parent $docPath
+            $rawDoc = Get-Content -LiteralPath $docPath -Raw
+            $noCode = [regex]::Replace($rawDoc, '(?s)```.*?```', '')
+
+            $headings = @([regex]::Matches($noCode, '(?m)^#{1,6}\s+(.+)$') | ForEach-Object {
+                $h = $_.Groups[1].Value.Trim().ToLower() -replace '<[^>]+>', '' -replace '[^a-z0-9\s\-]', ''
+                $h.Trim() -replace ' ', '-'
+            })
+
+            # Validate nested badge outer targets first, then strip outer wrappers to avoid duplicate matching
+            $badgeMatches = [regex]::Matches($noCode, '\[!\[[^\]]*\]\([^\)]+\)\]\(([^\)]+)\)')
+            foreach ($bm in $badgeMatches) {
+                $tgt = $bm.Groups[1].Value.Trim()
+                if ($tgt -match '^https?://') { continue }
+                if ($tgt.StartsWith('#')) {
+                    if ($headings -notcontains $tgt.Substring(1)) { $sanityFailures.Add("$relDoc broken anchor $tgt") }
+                } else {
+                    if (-not $isDistributionRepo -and ($releaseOnlyTargets -contains $tgt)) { continue }
+                    $cleanPath = ($tgt -split '#')[0].Replace('/', '\')
+                    if (-not (Test-Path -LiteralPath (Join-Path $docDir $cleanPath))) { $sanityFailures.Add("$relDoc missing path $tgt") }
+                }
+            }
+            $plainLinksDoc = [regex]::Replace($noCode, '\[!\[[^\]]*\]\([^\)]+\)\]\([^\)]+\)', '')
+
+            foreach ($lm in [regex]::Matches($plainLinksDoc, '!?\[[^\]]*\]\(([^)]+)\)')) {
+                $tgt = $lm.Groups[1].Value.Trim()
+                if ($tgt -match '^(https?://|mailto:)') { continue }
+                if ($tgt.StartsWith('#')) {
+                    if ($headings -notcontains $tgt.Substring(1)) { $sanityFailures.Add("$relDoc broken anchor $tgt") }
+                } else {
+                    if (-not $isDistributionRepo -and ($releaseOnlyTargets -contains $tgt)) { continue }
+                    $cleanPath = ($tgt -split '#')[0].Replace('/', '\')
+                    if (-not (Test-Path -LiteralPath (Join-Path $docDir $cleanPath))) { $sanityFailures.Add("$relDoc missing path $tgt") }
+                }
+            }
+        }
+
+        $assetsDir = Join-Path $wsRoot "assets"
+        if (Test-Path -LiteralPath $assetsDir) {
+            foreach ($svg in @(Get-ChildItem -Path $assetsDir -Filter "*.svg" -File)) {
+                try {
+                    [xml](Get-Content -LiteralPath $svg.FullName -Raw) | Out-Null
+                } catch {
+                    $sanityFailures.Add("Invalid SVG XML: $($svg.Name)")
+                }
+            }
+        }
+
+        $forbiddenPattern = ('C:\\Use' + 'rs\\|babu' + 'j|getme' + '1199|super' + 'power|ob' + 'ra|anthr' + 'opic|cla' + 'ude|cur' + 'sor|wind' + 'surf|copi' + 'lot')
+        $scanFiles = @(Get-ChildItem -LiteralPath $wsRoot -Recurse -File -Force | Where-Object {
+            $relItem = $_.FullName.Replace($wsRoot + '\', '')
+            ($relItem -notmatch '^(\.git|projects|audit)\\') -and ($_.Extension -notmatch '\.(jpg|png)$')
+        })
+        foreach ($sf in $scanFiles) {
+            $hit = Select-String -LiteralPath $sf.FullName -Pattern $forbiddenPattern -CaseSensitive:$false
+            if ($hit) {
+                $sanityFailures.Add("Forbidden term/path in $($sf.FullName.Replace($wsRoot + '\', '')):$($hit[0].LineNumber)")
+            }
+        }
+
+        if ($sanityFailures.Count -eq 0) {
+            Write-Host "TEST 15 PASSED: Doc links/anchors, SVG XML, and zero personal/third-party hygiene verified" -ForegroundColor Green
+            $passes++
+        } else {
+            Write-Host "TEST 15 FAILED: $($sanityFailures -join '; ')" -ForegroundColor Red
+        }
+    } catch {
+        Write-Host "TEST 15 FAILED: $($_.Exception.Message)" -ForegroundColor Red
     }
 
 } finally {

@@ -21,5 +21,5 @@ All notable changes to **Builder OS** are documented in this file.
   - **Rule 13:** Mandatory startup GitHub Remote Gate and isolated per-project milestone checkpoint automation.
   - **Rule 14:** Dual-Layer (`[Tech: ...]`), unbounded dynamic options (`[Single-Select]`/`[Multi-Select]` + Custom), multi-round clarity confirmation (`NG-*` Non-Goals), and Proactive Partner Advisory.
 - **Documentation, Visuals & Self-Test Suites:**
-  - Zero-residue automated test suites (`scripts/test-governance.ps1` and `scripts/test-workflows.ps1` — 14/14 checks).
+  - Zero-residue automated test suites (`scripts/test-governance.ps1` and `scripts/test-workflows.ps1` — 15/15 checks including read-only doc link, SVG XML, and hygiene sanity verification).
   - Vector architecture & lifecycle diagrams (`assets/`), deep-dive [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [CONTRIBUTING.md](CONTRIBUTING.md), and `.github/` templates.

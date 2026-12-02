@@ -258,7 +258,7 @@ docs/02-architecture.md DRAFT_UNLOCKED NOT_LOCKED   a41ceac582c44b8c...
 </details>
 
 <details>
-<summary><strong>3. Workflow & Tamper-Detection Suite (<code>scripts/test-workflows.ps1</code> — 14 / 14 PASSED)</strong></summary>
+<summary><strong>3. Workflow, Link & Tamper-Detection Suite (<code>scripts/test-workflows.ps1</code> — 15 / 15 PASSED)</strong></summary>
 
 ```text
 TEST 1 PASSED: Successfully auto-detected fixture project and exported to <temp>\_test_wf_fixture
@@ -275,9 +275,10 @@ TEST 11 PASSED: Unconfirmed import safely aborted; existing project completely p
 TEST 12 PASSED: All 5 operational actions (EXPORT, IMPORT, DELETE, STUDY, BOOTSTRAP) verified in audit log
 TEST 13 PASSED: State reconstructed accurately from disk (stage, tasks, specs, guidance)
 TEST 14 PASSED: Context switching, invalid rejection, and active project tracking verified
+TEST 15 PASSED: Doc links/anchors, SVG XML, and zero personal/third-party hygiene verified
 --- Executing Guaranteed Zero-Residue Cleanup ---
 Zero-residue verification confirmed: No test directories remain in projects/.
-WORKFLOW TEST SUMMARY: 14 / 14 TESTS PASSED
+WORKFLOW TEST SUMMARY: 15 / 15 TESTS PASSED
 ```
 
 </details>
@@ -338,7 +339,7 @@ Recommended settings in **GitHub Repository → Settings / About** to maximize c
 - **About Description:** `Zero-dependency, human-governed AI software engineering OS with PreToolUse hooks, SHA-256 spec locks, scoped approval tokens, and crash-recoverable registers.`
 - **Topics:** `ai-agents`, `spec-driven-development`, `tdd`, `governance`, `powershell`, `human-in-the-loop`, `developer-tools`, `agentic-workflows`
 - **Social Preview Image:** Upload [assets/builder-os-banner.jpg](assets/builder-os-banner.jpg) (`1376x768`, 16:9 dark banner) in **Settings → General → Social preview**.
-- **Recommended First Release (`v1.0.0`):** Tag `main` as `v1.0.0` with a summary of the 14 governance/workflow tests and self-contained verification output.
+- **Recommended First Release (`v1.0.0`):** Tag `main` as `v1.0.0` with a summary of the 15 workflow tests, empirical governance hook suite, and self-contained verification output.
 - **High-Impact Demo Additions (Optional):**
   - Terminal GIF / screenshot showing `test-governance.ps1` catching a **Gate 3 tampered PRD (`deny`)** vs. allowing a scoped token (`allow`).
   - Terminal screenshot showing a **Core Rule 14 Dual-Layer `[ ] 1.`..`[ ] N.` discovery prompt** and `status-project.ps1` crash recovery output.

@@ -9,6 +9,6 @@ Briefly explain the change and why it improves Builder OS.
 
 ## Verification Checklist
 - [ ] `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-governance.ps1` passes 100%
-- [ ] `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-workflows.ps1` passes **14 / 14**
+- [ ] `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-workflows.ps1` passes **15 / 15**
 - [ ] No external runtime dependencies introduced
 - [ ] Temporary `audit/` and `projects/_test_*` residue cleaned; `.agents/active-context.json` set to `null`
