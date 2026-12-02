@@ -8,6 +8,8 @@
 
 ## 1. Execution & Interception Pipeline
 
+![Hook Enforcement Pipeline](../assets/hook-enforcement-flow.svg)
+
 Builder OS enforces deterministic governance around AI coding agents using `.agents/hooks.json` (`governance-gate`). Every mutating tool invocation is evaluated locally on disk before execution and recorded afterward:
 
 ```text
@@ -102,6 +104,8 @@ Tokens are written atomically via temp file + `Move-Item` into `registers/approv
 ---
 
 ## 4. Multi-Project Isolation & Context Switching
+
+![Lifecycle and Workspace Isolation](../assets/lifecycle-and-isolation.svg)
 
 - **Single Active Context (`.agents/active-context.json`):** Stores `{ "activeProject": "<name>|null", "updatedAtUtc": "...", "updatedBy": "..." }` via atomic write in `switch-project.ps1`, `new-project.ps1`, `import-project.ps1`, and `delete-project.ps1`.
 - **Canonical Path Containment:** `status-project.ps1`, `switch-project.ps1`, `study-project.ps1`, `export-project.ps1`, `import-project.ps1`, and `delete-project.ps1` validate project names against `^[a-zA-Z0-9_\-]+$` and verify canonical `GetFullPath()` containment inside `projects/` before touching the filesystem.

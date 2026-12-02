@@ -1,167 +1,140 @@
 <div align="center">
 
+![Builder OS — Human-Governed AI Engineering](assets/builder-os-banner.jpg)
+
 # Builder OS
 
-**A deterministic, human-governed operating system for AI software engineering.**
+**File-system & hook-enforced governance for AI software engineering.**
 
-*Zero external dependencies. Cryptographic specification locks. Scoped approval tokens. Crash-recoverable on-disk state.*
+*Zero external dependencies. LF-normalized SHA-256 spec locks. Scoped execution tokens. Crash-recoverable on-disk registers.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows PowerShell 5.1+](https://img.shields.io/badge/Platform-Windows%20PowerShell%205.1%2B-012456.svg)](#quick-start)
-[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#why-builder-os)
+[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#why-builder-os-exists)
 [![Author: Babu Singh](https://img.shields.io/badge/Author-Babu%20Singh-black.svg)](#author--license)
 
 </div>
 
 ---
 
-AI coding assistants are fast—until they silently overwrite requirements, drift away from your architecture, lose context after a terminal crash, touch files outside the task, or run a destructive shell command.
+## What Is Builder OS? (30-Second Overview)
 
-Prompting *"please follow the PRD and write tests first"* is a wish, not an engineering control.
+**Builder OS** is a zero-dependency Windows PowerShell + JSON governance engine and agent operating system created by **Babu Singh** for **Google Antigravity** workspaces.
 
-**Builder OS** turns AI software delivery into a **filesystem-enforced, cryptographically verifiable engineering pipeline** under the sole authority of the **Project Owner (Human User)**. It pairs role-separated AI agents (`PROPOSE` vs. `EXECUTE`) with native `PreToolUse` / `PostToolUse` hooks, LF-normalized SHA-256 spec locks, time-bounded file-scoped approval tokens, and atomic on-disk registers—with **zero external runtime dependencies**.
+Instead of *hoping* an AI coding assistant remembers your requirements, avoids unapproved edits, or writes tests before shipping code, Builder OS moves those rules **out of fragile chat prompts and onto disk**:
 
----
+- **For Non-Technical Founders & Solo Builders:** Every discovery question pairs a jargon-free plain-language explanation with technical precision (`[Tech: ...]`), asks unlimited dynamic choices (`[ ] 1.`..`[ ] N.` + Custom input), flags contradictory or risky decisions honestly, and protects your work via mandatory upfront GitHub backups.
+- **For Software Engineers & Tech Leads:** Approved PRDs and architectures are **SHA-256 locked**, every write to `src/` is gated by a **`PreToolUse` PowerShell hook** checking an active file-scoped token, destructive shell commands escalate to **`force_ask`**, and every tool execution logs to an append-only JSONL audit trail.
 
-## Why Builder OS?
-
-| Failure Mode in Unstructured AI Coding | How Builder OS Prevents It |
-| :--- | :--- |
-| **Spec Drift & Silent Rewrites** | Approved PRDs & Architectures are SHA-256 locked in `registers/spec-register.json`. Modifying a locked spec revokes active code approvals with a `SECURITY LOCK (Gate 3)` `deny`. |
-| **Unapproved Code & Scope Creep** | Writes to `projects/<name>/src/` require an active, unexpired token in `registers/approval-register.json` matching the exact file path (`allowedFiles`). |
-| **Approval Fatigue** | Once the Project Owner issues a scoped token via `grant-approval.ps1`, the agent executes tests and edits within declared files autonomously until expiry. |
-| **Context Amnesia Across Crashes** | All project state lives on disk across 5 JSON registers + append-only `audit/audit-log.jsonl`. Running `/status` (`status-project.ps1`) reconstructs exact stage, hashes, tasks, and next steps. |
-| **Blind Edits on Legacy Codebases** | **Gate 0 (`sdd-study` + `study-project.ps1`)** classifies external/incomplete repos and blocks code edits until explicit Study Permission is granted. |
-| **Destructive Shell Commands** | `verify-approval.ps1` intercepts `run_command` and escalates `git push`, `npm publish`, `rmdir /s`, `Remove-Item ... -Recurse -Force`, `drop table`, `drop database`, `format`, and `net user` to `force_ask`. |
-| **Cross-Project Bleeding** | Projects run in isolated sandboxes under `projects/<name>/`, tracked atomically in `.agents/active-context.json` with canonical path-traversal guards. |
-
----
-
-## How It Works Under the Hood
-
-```text
-                       ┌──────────────────────────────────┐
-                       │      Project Owner (Human)       │
-                       │  Authorizes Gates 0-5 & Tokens   │
-                       └────────────────┬─────────────────┘
-                                        │ grant-approval.ps1 (SHA-256 + AllowedFiles)
-                                        ▼
-  ┌──────────────────────────────────────────────────────────────────────────────┐
-  │                       .agents/hooks.json (governance-gate)                   │
-  │                                                                              │
-  │   Tool Call ──▶ PreToolUse (verify-approval.ps1) ──▶ [allow|ask|force_ask|deny]
-  │                      │                                                       │
-  │                      ├─ run_command ─▶ Gate 4 Destructive Pattern Check      │
-  │                      ├─ docs/ / tests/ / .agents/ ─▶ Autonomous Drafting/TDD │
-  │                      └─ projects/<p>/src/ ─▶ Token Scope + LF SHA-256 Check  │
-  │                                                                              │
-  │   After Tool ─▶ PostToolUse (audit-action.ps1) ───▶ audit/audit-log.jsonl    │
-  └──────────────────────────────────────────────────────────────────────────────┘
-                                        │
-                                        ▼
-  projects/<name>/
-   ├── docs/       (00-constitution.md, 01-prd.md, 02-architecture.md, adr/, deltas/, drafts/)
-   ├── registers/  (project-register.json, spec-register.json, decision-register.json,
-   │                task-register.json, approval-register.json)
-   ├── src/        (Production code — gated by PreToolUse hook)
-   ├── tests/      (TDD Red-Green-Refactor test suites)
-   └── audit/      (Append-only JSONL execution & review trail)
-```
-
-For full schema details, hook JSON payloads, and line-ending normalization internals, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
----
-
-## First-Run Onboarding & GitHub Remote Gate
-
-Whenever a user opens a new session, shares a new project idea, or initializes a project, **Builder OS** greets them cleanly under the **Onboarding Greeting Rule** ([AGENTS.md](AGENTS.md) Rule 12):
-
+On first run, Builder OS greets the Project Owner directly:
 > *"Hey there, it's BuilderOS — your human-governed AI Development Organization OS. How can I help you today?"*
 
-BuilderOS briefly introduces its core guarantees (SHA-256 spec-locking, pre-write approval hooks, strict TDD gates, and multi-project isolation) and enforces the **Mandatory GitHub Remote Gate** during `/new` (`new-project.ps1`) and before Gate 1 (`status-project.ps1`):
-- Checks `git remote get-url origin` (`CONNECTED: <url>` vs. `NOT_CONNECTED`) and `gh auth status`.
-- Explains upfront why a remote repository is required before locking specs or writing code:
-  1. **Immutable Version History:** Locked PRD/Architecture hashes, `DELTA` changes, and passing TDD milestones are backed up safely.
-  2. **Disaster & Crash Protection:** Prevents loss of code, registers, or audit trails across machines or session resets.
-- Offers automatic `gh` repo creation/linking or manual URL linking (`https://github.com/<username>/<repo>.git`) with non-blocking `-SkipGitHubPrompt` / CI detection.
-- Once `origin` is connected inside the project's isolated `.git` (`projects/<name>/`), BuilderOS automatically commits and pushes milestone checkpoints after Gate 1 lock, Gate 2 lock, passing Gate 3 TDD tasks, and approved `DELTA-*` updates (queueing locally if offline). Run `/help` anytime for the full interactive reference.
-- During `/new`, `/study`, and `DELTA-*` discovery, **Core Rule 14** enforces Dual-Layer clarity (plain explanation + `[Tech: ...]`), unbounded dynamic `[ ] 1.` options (`[Single-Select]`/`[Multi-Select]` + `[ ] Custom: ...` + Quick-Reply Templates), multi-round confirmation of edge cases and `NG-*` Non-Goals, and Proactive Partner Advisory before locking any spec.
+---
+
+## Why Prompt-Only AI Coding Fails (And How Builder OS Solves It)
+
+| Failure Mode in Prompt-Only AI Coding | Why Prompt Rules Fail | How Builder OS Enforces It on Disk |
+| :--- | :--- | :--- |
+| **Silent Spec Drift** | Models forget early constraints and quietly alter architecture mid-build. | `verify-hash.ps1` locks LF-normalized SHA-256 digests of `01-prd.md` & `02-architecture.md` in `registers/spec-register.json`. Any mismatch triggers **`deny` (`SECURITY LOCK (Gate 3)`)**. |
+| **Scope Creep & Drive-By Edits** | Unrestricted write tools let agents touch unrelated files across `src/`. | `verify-approval.ps1` checks `registers/approval-register.json`. Writes to `projects/<name>/src/` without an unexpired token matching `allowedFiles` escalate to **`ask`**. |
+| **Approval Fatigue** | Asking permission on every single file edit slows real work to a crawl. | Once the Project Owner runs `grant-approval.ps1` for a task, writes to declared files and drafting in `docs/` & `tests/` pass autonomously (`allow`). |
+| **Session-Crash Amnesia** | A cleared chat or terminal crash wipes context of what was built or locked. | All state lives across **5 JSON registers** + `audit/audit-log.jsonl`. Running `/status` (`status-project.ps1`) reconstructs exact stage, hashes, tasks, and next step. |
+| **Blind Legacy Patching** | Agents immediately edit half-understood imported repos and break invariants. | **Gate 0 (`/study`)** classifies non-native codebases as `EXTERNAL_OR_INCOMPLETE` and blocks edits until Study Permission + optional `-Bootstrap`. |
+| **Dangerous Shell Execution** | One bad terminal command can wipe folders or push broken commits. | `verify-approval.ps1` inspects every `run_command` and escalates `git push`, `npm publish`, `rmdir /s`, `Remove-Item ... -Recurse -Force`, `drop table/database`, `format`, and `net user` to **`force_ask`**. |
+| **Multi-Project Contamination** | Keeping multiple initiatives in one workspace causes cross-project bleed. | Projects run inside isolated `projects/<name>/` directories (each with its own `.git`), canonical path-traversal guards, and atomic `.agents/active-context.json`. |
+| **Half-Baked Requirements** | Single-shot prompts lock vague specs before edge cases or non-goals are surfaced. | **Core Rule 14** enforces multi-round iterative discovery, dynamic options, `NG-*` Non-Goals, and candid partner pushback before `01-prd.md` can lock. |
 
 ---
 
-## Six Hard Governance Gates
+## Architecture & Enforcement Pipeline
 
-Defined in [.agents/rules/01-governance-gates.md](.agents/rules/01-governance-gates.md) and enforced across skills, workflows, and scripts:
+### 1. Deterministic `PreToolUse` & `PostToolUse` Hook Engine
+
+![Hook Enforcement Pipeline](assets/hook-enforcement-flow.svg)
+
+```mermaid
+flowchart LR
+    Agent["AI Agent Tool Call<br/>(write_file | edit_file | run_command)"] --> Pre["PreToolUse Hook (15s)<br/>scripts/verify-approval.ps1"]
+    Pre -->|"run_command"| Gate4["Gate 4 Regex Guard<br/>git push, rmdir /s, drop table..."]
+    Gate4 -->|"Destructive / External"| ForceAsk["force_ask<br/>(PO Escalation)"]
+    Gate4 -->|"Safe Command"| Allow["allow"]
+    Pre -->|"docs/, drafts/, tests/, .agents/"| Allow
+    Pre -->|"projects/&lt;name&gt;/src/"| Token["Check registers/approval-register.json<br/>ACTIVE + Unexpired + allowedFiles"]
+    Token -->|"Missing or Unscoped"| Ask["ask"]
+    Token -->|"Token Found"| Hash["scripts/verify-hash.ps1<br/>LF-Normalized SHA-256"]
+    Hash -->|"Hash Mismatch"| Deny["deny<br/>SECURITY LOCK (Gate 3)"]
+    Hash -->|"Hash Verified"| Allow
+    Allow --> Post["PostToolUse Hook (10s)<br/>scripts/audit-action.ps1 -> audit/audit-log.jsonl"]
+```
+
+### 2. Spec-to-Release Lifecycle & Workspace Isolation
+
+![Lifecycle and Workspace Isolation](assets/lifecycle-and-isolation.svg)
+
+For full JSON schemas, token format, canonical path validation, and script internals, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+---
+
+## Candid Trade-Offs: Where Builder OS Can Feel Hectic (And Why It's Worth It)
+
+Builder OS does **not** optimize for "one prompt -> 10 unreviewed files in 15 seconds." Deliberate checkpoints add 2–5 minutes upfront so you avoid hours of silent breakage later:
+
+| Deliberate Friction Point | What Happens in Prompt-Only Tools | What Builder OS Forces Instead | Real Rework Avoided |
+| :--- | :--- | :--- | :--- |
+| **1. Multi-Round Brainstorming (`Core Rule 14`)** | AI guesses unspoken edge cases, picks a stack silently, and writes half-wrong features. | Runs follow-up rounds with plain + `[Tech: ...]` options, `NG-*` Non-Goals, and candid pushback before Gate 1 lock. | **Prevents building the wrong product** and catches contradictions *before* a single source file exists. |
+| **2. Upfront GitHub Remote (`Core Rule 13`)** | Code stays local without versioned spec milestones; a bad refactor or PC crash loses days of context. | Prompts for an empty GitHub repo at `/new` and tracks `CONNECTED` vs `NOT_CONNECTED` in `/status`. | **Guarantees immutable recovery** of every locked PRD hash, `DELTA-*` shift, and passing TDD milestone. |
+| **3. Scoped Task Approval Tokens (`grant-approval.ps1`)** | Agent edits 8 files across `src/` when you only asked to change 1 function. | `verify-approval.ps1` holds `src/` writes until an unexpired token lists exact `allowedFiles` bound to the spec hash. | **Eliminates drive-by edits**—and once scoped, approved edits + tests run autonomously without prompt fatigue. |
+| **4. Strict Red-Green-Refactor (`sdd-tdd`)** | AI writes `src/` implementation first, then skips tests or writes shallow happy-path mocks. | Requires a failing test in `tests/` first, followed by lean `src/` code and post-task debt checks. | **Stops "compiled once" illusions** and leaves clean regression coverage on every feature. |
+| **5. Gate 0 Refusal on Legacy Repos (`/study`)** | Agent immediately patches a symptom in an unstudied codebase, breaking hidden invariants elsewhere. | Refuses edits until Study Permission, `study-project.ps1` structural inspection, and `-Bootstrap` complete. | **Prevents cascading regressions** in imported or half-built projects. |
+
+### Honest Scope (What Builder OS Is & Isn't)
+- **Is:** A zero-dependency Windows PowerShell 5.1+ / `.NET SHA256` governance OS built natively for Antigravity workspaces (`AGENTS.md`, `.agents/hooks.json`, `skills/`, `subagents/`, `workflows/`).
+- **Isn't:** A hosted SaaS dashboard, a Node/Python package dependency, or a Linux/macOS bash suite (cross-platform PowerShell Core support is welcome via contributions).
+
+---
+
+## Six Hard Governance Gates & Role Separation
+
+### Governance Gates (`0`–`5`)
 
 | Gate | Name | Enforcement Mechanism |
 | :--- | :--- | :--- |
-| **Gate 0** | Study Permission on External / Incomplete Code | `study-project.ps1` classifies unknown repos as `EXTERNAL_OR_INCOMPLETE`; agents strictly refuse edits without PO authorization. |
-| **Gate 1** | PRD & Requirements Sign-Off | `docs/01-prd.md` with Gherkin acceptance criteria hashed & locked in `registers/spec-register.json`. |
-| **Gate 2** | System Architecture & ADR Sign-Off | `docs/02-architecture.md` & `docs/adr/` hashed & bound before task decomposition. |
-| **Gate 3** | Scope & Specification Drift Lock | `verify-approval.ps1` runs `verify-hash.ps1` before every `src/` write; hash mismatch triggers `deny`. |
-| **Gate 4** | Destructive & External Shell Interception | `verify-approval.ps1` inspects every `run_command` and returns `force_ask` on destructive or outbound actions. |
-| **Gate 5** | Production Release Sign-Off | Clean separated export via `export-project.ps1` (`release/` code + governance memory + `export-manifest.json`). |
+| **Gate 0** | Study Permission on External / Incomplete Code | `study-project.ps1` classifies unknown repos as `EXTERNAL_OR_INCOMPLETE`; agents refuse edits without PO Study Permission. |
+| **Gate 1** | PRD & Requirements Sign-Off | Enforces Core Rule 14 clarity rounds, then locks LF-normalized SHA-256 of `docs/01-prd.md` in `registers/spec-register.json`. |
+| **Gate 2** | System Architecture & ADR Sign-Off | Authors `docs/02-architecture.md` + `docs/adr/`, passes independent audit, and locks architecture SHA-256 hash. |
+| **Gate 3** | Scoped Tokens, Strict TDD & Drift Lock | `verify-approval.ps1` enforces `allowedFiles` + SHA-256 parity; mid-build changes require formal `docs/deltas/` (`DELTA-*`) re-approval. |
+| **Gate 4** | Destructive Shell Guard & Post-Task Audit | Intercepts destructive/outbound `run_command` patterns (`force_ask`) and audits tests + dead code before closing tasks. |
+| **Gate 5** | Export & Release Sign-Off | `export-project.ps1` separates clean runnable `release/` code from `<project>/` governance memory + `export-manifest.json`. |
+
+### Role-Separated AI Organization ([.agents/subagents/](.agents/subagents))
+
+| Role | Permission | Boundary & Duty |
+| :--- | :--- | :--- |
+| `chief-ai` | `PROPOSE` | Coordinates lifecycle stages, enforces Greeting + Remote Gate + Rule 14; cannot approve its own proposals. |
+| `product-lead` | `PROPOSE` | Runs Dual-Layer discovery (`sdd-clarify`) and writes Gherkin PRDs (`sdd-prd`) in `docs/drafts/`; cannot write code. |
+| `chief-architect` | `PROPOSE` | Designs blueprints & ADRs (`sdd-architecture`); cannot modify the PRD or write `src/`. |
+| `tech-lead` | `EXECUTE` | Implements via strict Red-Green-Refactor (`sdd-tdd`); restricted to active token's `allowedFiles`. |
+| `adversarial-critic` | `PROPOSE` | Red-teams PRDs, architectures, and code (`sdd-adversarial-review`); immune to censorship, reports to PO. |
+| `security-auditor` | `PROPOSE` | Verifies SHA-256 hashes, audit trails, and zero-secrets policy; read-only authority reporting to PO. |
+
+Specialist templates included in [.agents/subagent-templates/](.agents/subagent-templates): `database-architect`, `devops-engineer`, and `penetration-tester`.
 
 ---
 
-## Role-Separated AI Organization
-
-Builder OS enforces strict separation between **Planning (`PROPOSE`)**, **Execution (`EXECUTE`)**, and **Independent Scrutiny** ([.agents/subagents/](.agents/subagents)):
-
-| Role | Department | Permission | Responsibility & Guardrails |
-| :--- | :--- | :--- | :--- |
-| `chief-ai` | Executive Coordination | `PROPOSE` | Orchestrates lifecycle stages and gate submissions; cannot approve its own proposals. |
-| `product-lead` | Product & Research | `PROPOSE` | Elicits specs and authors PRDs (`sdd-clarify`, `sdd-prd`) in `docs/drafts/`; cannot write code. |
-| `chief-architect` | Architecture | `PROPOSE` | Designs system blueprints and ADRs (`sdd-architecture`); cannot mutate the PRD or write `src/`. |
-| `tech-lead` | Engineering | `EXECUTE` | Implements via strict Red-Green-Refactor (`sdd-tdd`); restricted to active token's `allowedFiles`. |
-| `adversarial-critic` | Independent Review | `PROPOSE` | Red-teams PRDs, architecture, and code (`sdd-adversarial-review`); immune to censorship, reports directly to PO. |
-| `security-auditor` | Independent Review | `PROPOSE` | Verifies SHA-256 hashes, audit logs, and zero-secrets boundaries; read-only authority reporting to PO. |
-
-On-demand specialist blueprints are included in [.agents/subagent-templates/](.agents/subagent-templates): `database-architect`, `devops-engineer`, and `penetration-tester`.
-
----
-
-## Built-In Operational Commands & Scripts
-
-Every workflow in [.agents/workflows/](.agents/workflows) is backed by an atomic, path-validated PowerShell script in [scripts/](scripts):
+## Operational Commands & Governance Scripts
 
 | Slash Command | Backing Script | Capability |
 | :--- | :--- | :--- |
-| `/new` | `scripts/new-project.ps1` | Scaffolds an isolated `projects/<name>/` workspace from `templates/standard-project/`, initializes Git (`core.longpaths true`), and switches active context. |
-| `/status` | `scripts/status-project.ps1` | Reconstructs live project state from registers, detects spec hash drift, tracks active tokens, and prints the exact next step (`-All`, `-Json`). |
-| `/switch` | `scripts/switch-project.ps1` | Atomically updates `.agents/active-context.json` to prevent cross-project collisions. |
-| `/study` | `scripts/study-project.ps1` | Scans external/legacy or native projects, enforces Gate 0, and supports `-Bootstrap` to overlay native OS governance non-destructively. |
-| `/export` | `scripts/export-project.ps1` | Produces a dual-folder portable export: clean `release/` application code + `<project>/` governance memory + `export-manifest.json`. |
-| `/import` | `scripts/import-project.ps1` | Restores an exported project into `projects/<name>/`, syncs fresh host OS rules, and verifies SHA-256 integrity (`[DRIFT]` alert on mismatch). |
-| `/delete` | `scripts/delete-project.ps1` | Enforces canonical containment, displays file/size summary, requires `YES` confirmation, handles Windows read-only `.git` objects, and audits removal. |
-| `/help` | `.agents/workflows/help.md` | Displays interactive reference for all slash commands, Governance Gates (`0`–`5` + `DELTA-*`), and automated GitHub checkpoint rules. |
-| — | `scripts/verify-hash.ps1` | Computes deterministic LF-normalized UTF-8 SHA-256 digests. |
-| — | `scripts/grant-approval.ps1` | Issues time-bounded Task Approval Tokens bound to a specification hash and target file manifest. |
-
----
-
-## Repository Structure
-
-```text
-builder-os/
-├── AGENTS.md                       # Core Rules 1-14 & slash-command registry
-├── README.md                       # Project documentation
-├── LICENSE                         # MIT License (Babu Singh, 2026)
-├── docs/
-│   └── ARCHITECTURE.md             # Deep-dive hook pipeline & register schemas
-├── .agents/
-│   ├── active-context.json         # Active workspace project pointer
-│   ├── hooks.json                  # PreToolUse & PostToolUse engine configuration
-│   ├── rules/                      # Constitution, governance gates, security rules
-│   ├── skills/                     # 6 native SDD skills (clarify, prd, architecture, tdd, adversarial-review, study)
-│   ├── subagents/                  # 6 active role definitions
-│   ├── subagent-templates/         # 3 specialist role blueprints
-│   └── workflows/                  # Operational workflows (/delete, /export, /help, /import, /status, /study)
-├── scripts/                        # 14 zero-dependency PowerShell governance & test scripts
-├── templates/
-│   └── standard-project/           # Clean project scaffold with 5 JSON registers & ADR template
-└── projects/                       # Sandboxed per-initiative workspaces
-```
+| `/new` | `scripts/new-project.ps1` | Scaffolds isolated `projects/<name>/`, initializes `.git` on `main`, switches active context, and checks GitHub remote (`-RepoUrl`, `-SkipGitHubPrompt`). |
+| `/status` | `scripts/status-project.ps1` | Reconstructs live state, `GitHubRemote` status, spec hash integrity, task progress, active tokens, and next step (`-All`, `-Json`). |
+| `/switch` | `scripts/switch-project.ps1` | Atomically updates `.agents/active-context.json` to isolate multi-project sessions. |
+| `/study` | `scripts/study-project.ps1` | Classifies native vs. external repos, enforces Gate 0, and supports `-Bootstrap` without overwriting source code. |
+| `/export` | `scripts/export-project.ps1` | Outputs separated `release/` deliverable code + `<project>/` governance memory + `export-manifest.json`. |
+| `/import` | `scripts/import-project.ps1` | Restores an export bundle, syncs host OS rules, and verifies SHA-256 integrity (`[DRIFT]` alert on mismatch). |
+| `/delete` | `scripts/delete-project.ps1` | Enforces canonical containment, prints file/size summary, requires `YES`, clears read-only `.git` objects, and logs deletion. |
+| `/help` | `.agents/workflows/help.md` | Renders complete command syntax, Gates `0`–`5`, `DELTA-*`, automated git sync rules, and Rule 14 discovery rules. |
+| — | `scripts/verify-hash.ps1` | Computes deterministic `LF`-normalized UTF-8 SHA-256 digests. |
+| — | `scripts/grant-approval.ps1` | Issues atomic time-bounded execution tokens bound to a spec SHA-256 hash and file manifest. |
 
 ---
 
@@ -169,40 +142,35 @@ builder-os/
 
 ### Prerequisites
 - Windows 10 / 11 with **PowerShell 5.1+** (or PowerShell 7+)
-- **Git** (`core.longpaths` recommended for deep paths)
+- **Git** (`core.longpaths` enabled per project automatically)
 
-### 1. Clone and Verify the Engine
-Run both isolated, zero-residue self-test suites immediately after cloning:
+### 1. Clone & Verify Self-Tests
+Both self-test suites run completely isolated and clean up every temporary directory afterward (`zero residue`):
 
 ```powershell
-git clone <your-repo-url> builder-os
-cd builder-os
+git clone https://github.com/Gangstar997/Builder-OS.git
+cd Builder-OS
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-governance.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-workflows.ps1
 ```
 
-- `test-governance.ps1` verifies SHA-256 computation, project scaffolding, approval token issuance, and all 5 `PreToolUse` hook decisions (`allow`, `ask`, `force_ask`, and Gate 3 `deny` on tampered spec).
-- `test-workflows.ps1` runs 14 end-to-end tests across `/export`, `/import`, `/delete`, `/study`, `/status`, `/switch`, path traversal rejection, `[DRIFT]` tamper detection, and audit logging.
-
-### 2. Create an Isolated Project & Link GitHub
+### 2. Initialize an Isolated Project
 ```powershell
 # Interactive startup (prompts to link empty GitHub repo or auto-create via gh)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api"
 
-# Or link directly / skip prompt in CI
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api" -RepoUrl "https://github.com/<username>/payments-api.git"
+# Or link non-interactively / skip remote prompt in local sandboxes
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api" -RepoUrl "https://github.com/<user>/payments-api.git"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api" -SkipGitHubPrompt
 ```
 
-### 3. Lock Specifications & Grant a Scoped Task Token
-After authoring `projects/payments-api/docs/02-architecture.md` and obtaining Project Owner sign-off:
-
+### 3. Lock Specs & Issue a Scoped Task Token
 ```powershell
-# Inspect spec SHA-256 hash
+# Compute deterministic SHA-256 hash of approved architecture
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-hash.ps1 -FilePath ".\projects\payments-api\docs\02-architecture.md"
 
-# Issue an 8-hour scoped execution token bound to the locked architecture hash
+# Issue an 8-hour token covering only the target implementation & test files
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\grant-approval.ps1 `
   -Project "payments-api" `
   -TaskId "TASK-001" `
@@ -210,40 +178,170 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\grant-approval.ps1
   -Files "src\ledger.ts","tests\ledger.test.ts"
 ```
 
-### 4. Reconstruct State After Any Crash or New Session
+### 4. Recover State After Any Session Crash
 ```powershell
-# Detailed state reconstruction for the active project
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\status-project.ps1
-
-# Bird's-eye table of every project in the workspace
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\status-project.ps1 -Name "payments-api"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\status-project.ps1 -All
 ```
 
-### 5. Export Clean Deliverable Code + Full Governance Memory
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\export-project.ps1 -Name "payments-api" -Destination "C:\exports"
+### Verified CLI Output Examples (Real Test Captures)
+
+<details>
+<summary><strong>1. Empirical Hook & Tamper-Lock Output (<code>scripts/test-governance.ps1</code>)</strong></summary>
+
+```text
+=== TEST 1: verify-hash.ps1 ===
+Computed Hash: 29838e64336f7545163f72034e0597c967d373900f308e5449c83c5c0d350629
+TEST 1 PASSED: Valid 64-char SHA-256 hash
+
+=== TEST 3: grant-approval.ps1 ===
+TASK APPROVAL TOKEN ISSUED SUCCESSFULLY
+Approval ID   : APP-TASK-001-20261202-060149
+Project       : _test_gov_sandbox
+Task ID       : TASK-001
+Spec Bound    : docs\01-prd.md (29838e64336f7545163f72034e0597c967d373900f308e5449c83c5c0d350629)
+Allowed Files : src\app.ts
+TEST 3 PASSED: Approval token issued and verified in register
+
+=== TEST 4: verify-approval.ps1 Hook Scenarios ===
+Scenario 4A [Drafting]: Decision = allow (Expected: allow)
+Scenario 4B [Authorized src/app.ts]: Decision = allow (Expected: allow)
+Scenario 4C [Unauthorized src/other.ts]: Decision = ask (Expected: ask)
+Scenario 4D [Destructive command]: Decision = force_ask (Expected: force_ask)
+Scenario 4E [Tampered Specification]: Decision = deny (Expected: deny)
+Scenario 4E Reason: SECURITY LOCK (Gate 3): Approved specification 'docs\01-prd.md' has been altered (Hash mismatch). All active task approvals are revoked until reviewed by the Project Owner.
+
+=== ALL EMPIRICAL GOVERNANCE TESTS EXECUTED AND PASSED (ZERO RESIDUE) ===
 ```
-This outputs `C:\exports\payments-api\release\` (clean application code with zero governance files) alongside `C:\exports\payments-api\payments-api\` (portable docs, registers, and audit trail) plus `export-manifest.json`.
+
+</details>
+
+<details>
+<summary><strong>2. Crash Recovery & Remote Gate Report (<code>scripts/status-project.ps1</code>)</strong></summary>
+
+```text
+==========================================================
+PROJECT STATE RECONSTRUCTION REPORT: _demo_capture
+==========================================================
+Project Name        : _demo_capture
+Location            : <workspace>\projects\_demo_capture
+Lifecycle Stage     : IDEA
+Version             : 1.0.0
+Owner               : ProjectOwner
+GitHub Remote       : NOT_CONNECTED
+ADRs Registered     : 0
+Tasks Progress      : 0 / 0 completed
+Active Token Scopes : 0 active
+
+--- GITHUB REMOTE CONNECTION GATE ---
+  Connect an empty GitHub repo (git remote add origin <url>) before Gate 1 for:
+    1. Immutable Version History (locked PRD/Architecture hashes, DELTA changes, TDD milestones)
+    2. Disaster & Crash Protection (zero loss of code, registers, or audit trails)
+
+--- SPECIFICATION HASH INTEGRITY ---
+SpecFile                Status         ExpectedHash ActualHash
+--------                ------         ------------ ----------
+docs/01-prd.md          DRAFT_UNLOCKED NOT_LOCKED   29838e64336f7545...
+docs/02-architecture.md DRAFT_UNLOCKED NOT_LOCKED   a41ceac582c44b8c...
+
+--- RECOVERY & NEXT RECOMMENDED STEP ---
+  GitHub Remote Gate (NOT_CONNECTED): Connect an empty GitHub repository (origin) before Gate 1 PRD locking for immutable history & crash protection, then complete Stage 1 (PRD Drafting).
+==========================================================
+```
+
+</details>
+
+<details>
+<summary><strong>3. Workflow & Tamper-Detection Suite (<code>scripts/test-workflows.ps1</code> — 14 / 14 PASSED)</strong></summary>
+
+```text
+TEST 1 PASSED: Successfully auto-detected fixture project and exported to <temp>\_test_wf_fixture
+TEST 2 PASSED: Separated export structure verified (clean release/, OS _test_wf_fixture/, README.md, manifest)
+TEST 3 PASSED: Export destination inside source directory correctly rejected
+TEST 4 PASSED: Path traversal attack vectors safely rejected
+TEST 5 PASSED: Project '_test_wf_dummy' created and cleanly deleted
+TEST 6 PASSED: Invalid source folder lacking docs/registers correctly rejected
+TEST 7 PASSED: Full roundtrip import verified (governance memory restored, rules synced, cleaned)
+TEST 8 PASSED: Native OS project classified accurately with verified specs and zero drift
+TEST 9 PASSED: Gate 0 enforced, template verified, OS skeleton bootstrapped with zero source overwrite
+TEST 10 PASSED: Specification tampering detected and flagged as [DRIFT] immediately on import
+TEST 11 PASSED: Unconfirmed import safely aborted; existing project completely protected
+TEST 12 PASSED: All 5 operational actions (EXPORT, IMPORT, DELETE, STUDY, BOOTSTRAP) verified in audit log
+TEST 13 PASSED: State reconstructed accurately from disk (stage, tasks, specs, guidance)
+TEST 14 PASSED: Context switching, invalid rejection, and active project tracking verified
+--- Executing Guaranteed Zero-Residue Cleanup ---
+Zero-residue verification confirmed: No test directories remain in projects/.
+WORKFLOW TEST SUMMARY: 14 / 14 TESTS PASSED
+```
+
+</details>
+
+---
+
+## Repository Structure
+
+```text
+Builder-OS/
+├── AGENTS.md                       # Core Operating Rules 1-14 & slash-command registry
+├── README.md                       # Overview, trade-offs, diagrams & quick start
+├── CHANGELOG.md                    # Release history (see v1.0.0)
+├── CONTRIBUTING.md                 # Contribution rules & self-test requirements
+├── LICENSE                         # MIT License (Babu Singh, 2026)
+├── .github/                        # Issue & Pull Request templates
+├── assets/                         # Hero banner & vector architecture diagrams
+├── docs/
+│   └── ARCHITECTURE.md             # Deep-dive hook payloads, schemas & protocols
+├── .agents/
+│   ├── active-context.json         # Active workspace project pointer
+│   ├── hooks.json                  # PreToolUse & PostToolUse engine configuration
+│   ├── rules/                      # Constitution, governance gates & security baseline
+│   ├── skills/                     # 6 native SDD skills
+│   ├── subagents/                  # 6 active role definitions
+│   ├── subagent-templates/         # 3 specialist role blueprints
+│   └── workflows/                  # /delete, /export, /help, /import, /status, /study
+├── scripts/                        # 14 zero-dependency PowerShell scripts & test suites
+├── templates/standard-project/     # Clean project scaffold with 5 JSON registers
+└── projects/                       # Isolated per-initiative workspaces (.gitkeep tracked)
+```
 
 ---
 
 ## Core Operating Rules (1–14)
 
-Enforced workspace-wide via [AGENTS.md](AGENTS.md):
+Enforced across all agents via [AGENTS.md](AGENTS.md):
 1. **Human Authority** — Project Owner holds sole sign-off on destructive, architectural, and release actions.
 2. **Lean Role Operation** — Agents operate strictly within assigned role boundaries.
-3. **Spec-Driven Development** — No production code without an approved PRD, Architecture, and active approval token.
-4. **Independent Audit Immunity** — Review findings from Adversarial Critic and Security Auditor cannot be altered or suppressed.
-5. **Path & Environment Discipline** — Initiatives live isolated inside `projects/<name>/`.
+3. **Spec-Driven Development** — No `src/` code without an approved PRD, Architecture, and active approval token.
+4. **Independent Audit Immunity** — Adversarial Critic & Security Auditor findings cannot be edited or suppressed.
+5. **Path & Environment Discipline** — Projects live isolated inside `projects/<name>/`.
 6. **Study Gate on External Code** — Zero edits on external/incomplete code without explicit PO Study Permission.
 7. **Multi-Project Isolation & Disambiguation** — Never guess target projects; honor `.agents/active-context.json`.
-8. **Same-Chat Project Switch Protocol** — Prompt to start a clean chat on project switch unless explicitly confirmed + `/switch`.
+8. **Same-Chat Project Switch Protocol** — Recommend starting a fresh chat on project switch unless explicitly confirmed + `/switch`.
 9. **Crash & State Reconstruction** — Always reconstruct state from on-disk registers via `/status`.
-10. **Lean Implementation** — Prefer built-in standard capabilities over extra files, wrappers, or bloated dependencies.
-11. **Post-Task Review & Debt Check** — Verify passing tests and audit touched files for dead code or shortcuts before completion.
-12. **Onboarding Greeting Rule** — Greet new sessions and project ideas as BuilderOS, summarize core guardrails, and invite the Project Owner's idea.
-13. **Mandatory GitHub Remote & Automated Gate-Sync Rule** — Verify `origin` is connected at `/new` and before Gate 1; each project maintains isolated `.git` under `projects/<name>/`, auto-committing & pushing Gate 1, Gate 2, Gate 3 TDD tasks, and `DELTA-*` checkpoints (queueing locally if offline).
-14. **Dual-Layer, Dynamic-Option & Iterative-Clarity Discovery Rule** — Present questions/trade-offs in plain language + `[Tech: ...]`, provide unbounded dynamic `[ ] 1.` checkboxes (`[Single-Select]`/`[Multi-Select]` + `[ ] Custom: ...` + Quick-Reply Template), iterate until edge cases and `NG-*` Non-Goals are confirmed before locking specs, and offer Proactive Partner Advisory.
+10. **Lean Implementation** — Prefer built-in standard capabilities over wrappers or bloated dependencies.
+11. **Post-Task Review & Debt Check** — Verify passing tests and audit touched files for dead code or hacks before closing tasks.
+12. **Onboarding Greeting Rule** — Greet new sessions and ideas as BuilderOS, introduce guardrails, and invite input.
+13. **Mandatory GitHub Remote & Automated Gate-Sync Rule** — Verify `origin` at `/new` and before Gate 1; each project maintains isolated `.git` under `projects/<name>/`, auto-committing & pushing Gate 1, Gate 2, Gate 3 TDD tasks, and `DELTA-*` updates (queueing locally if offline).
+14. **Dual-Layer, Dynamic-Option & Iterative-Clarity Discovery Rule** — Frame questions in plain language + `[Tech: ...]`, provide unbounded `N` `[ ] 1.`..`[ ] N.` choices (`[Single-Select]`/`[Multi-Select]` + `[ ] Custom: ...` + Quick-Reply Template), run iterative clarity rounds until edge cases and `NG-*` Non-Goals reach 100% clarity before spec lock, and deliver candid Proactive Partner Advisory.
+
+---
+
+## GitHub Repository Launch & Community Checklist
+
+Recommended settings in **GitHub Repository → Settings / About** to maximize clarity and discovery:
+- **About Description:** `Zero-dependency, human-governed AI software engineering OS with PreToolUse hooks, SHA-256 spec locks, scoped approval tokens, and crash-recoverable registers.`
+- **Topics:** `ai-agents`, `spec-driven-development`, `tdd`, `governance`, `powershell`, `human-in-the-loop`, `developer-tools`, `agentic-workflows`
+- **Social Preview Image:** Upload a `1280x640` dark banner in **Settings → General → Social preview** (or generate/export directly from `assets/`).
+- **Recommended First Release (`v1.0.0`):** Tag `main` as `v1.0.0` with a summary of the 14 governance/workflow tests and self-contained verification output.
+- **High-Impact Demo Additions (Optional):**
+  - Terminal GIF / screenshot showing `test-governance.ps1` catching a **Gate 3 tampered PRD (`deny`)** vs. allowing a scoped token (`allow`).
+  - Terminal screenshot showing a **Core Rule 14 Dual-Layer `[ ] 1.`..`[ ] N.` discovery prompt** and `status-project.ps1` crash recovery output.
+
+---
+
+## Contributing & Community
+
+Contributions that strengthen deterministic governance, PowerShell 5.1+ compatibility, or zero-dependency test coverage are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request or use the templates in [.github/](.github).
 
 ---
 
