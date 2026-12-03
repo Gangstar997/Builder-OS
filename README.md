@@ -4,9 +4,9 @@
 
 # Builder OS
 
-**File-system & hook-enforced governance for AI software engineering.**
+**A human-governed workspace OS that keeps AI coding assistants honest, minimal, and on-spec.**
 
-*Zero external dependencies. LF-normalized SHA-256 spec locks. Scoped execution tokens. Crash-recoverable on-disk registers.*
+*Zero external dependencies. Locked specifications. Scoped file approvals. Minimal tests-first code. Crash-recoverable project state.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows PowerShell 5.1+](https://img.shields.io/badge/Platform-Windows%20PowerShell%205.1%2B-012456.svg)](#quick-start)
@@ -17,38 +17,51 @@
 
 ---
 
-## What Is Builder OS? (30-Second Overview)
+## Overview
 
-**Builder OS** is a zero-dependency Windows PowerShell + JSON governance engine and agent operating system created by **Babu Singh** for **Google Antigravity** workspaces.
+**Builder OS** is a human-governed agent system built to keep AI coding reliable, focused, and on track from start to finish.
 
-Instead of *hoping* an AI coding assistant remembers your requirements, avoids unapproved edits, or writes tests before shipping code, Builder OS moves those rules **out of fragile chat prompts and onto disk**:
+Instead of letting an AI assistant drift, forget earlier decisions, or make messy changes as your project grows, Builder OS gives your workflow clear rules, specialized roles, independent checks, and saved progress on disk—while keeping **you** in control of key decisions.
 
-- **For Non-Technical Founders & Solo Builders:** Every discovery question pairs a jargon-free plain-language explanation with technical precision (`[Tech: ...]`), asks unlimited dynamic choices (`[ ] 1.`..`[ ] N.` + Custom input), flags contradictory or risky decisions honestly, and protects your work via mandatory upfront GitHub backups.
-- **For Software Engineers & Tech Leads:** Approved PRDs and architectures are **SHA-256 locked**, every write to `src/` is gated by a **`PreToolUse` PowerShell hook** checking an active file-scoped token, destructive shell commands escalate to **`force_ask`**, and every tool execution logs to an append-only JSONL audit trail.
+### What It Solves (And Why It Matters)
+- **Stops AI from forgetting or breaking working code:** Long sessions and chat resets often make AI lose track of what was decided earlier and break things that already worked.
+- **Stops overcoding and bloated edits:** Where a 1-line fix is enough, unguided AI can write 10–80 extra lines, add unwanted wrappers, or overcomplicate simple code.
+- **Stops silent changes and scope creep:** AI can quietly alter requirements, touch files you didn't ask it to edit, or run risky commands without clear checkpoints.
+- **Catches blind spots early:** Relying on one AI pass can miss security risks, edge cases, or flawed assumptions.
 
-On first run, Builder OS greets the Project Owner directly:
+### What Our Agent System Does
+- **Clarifies Before Building:** Starts by asking clear questions in plain language (with helpful technical notes) and nails down edge cases and what *not* to build before locking requirements.
+- **Splits Work Across Specialized Roles:** Separate roles handle coordination, planning/requirements, architecture, and hands-on coding so responsibilities stay clean and focused.
+- **Runs Independent Review & Security Checks:** Dedicated reviewers—including a **Security Auditor** and **Adversarial Critic**—independently check risks, security, and over-engineering, reporting findings directly to you without being filtered or suppressed.
+- **Enforces Gates, Approvals & Guardrails:** Progress moves through clear stages with your approval, while automated checks and file-scope rules guard code edits and risky commands.
+- **Keeps Memory & History on Disk:** Specs, decisions, approvals, tasks, and activity stay saved in organized project files and logs—making it easy to resume after crashes, switch projects, and keep clean version history.
+
+### What Builder OS Is vs. Is Not
+- **What it IS:** A lightweight, zero-dependency Windows PowerShell + Markdown + JSON operating system (`AGENTS.md`, `.agents/`, `scripts/`, `templates/`) designed natively for **Google Antigravity** agent workspaces, with portable CLI scripts and hook contracts usable anywhere on Windows 10/11.
+- **What it IS NOT:** A hosted cloud service, a Node/Python package dependency, a Linux/macOS bash suite, or a "one-click magic prompt" that bypasses human review.
+
 > *"Hey there, it's BuilderOS — your human-governed AI Development Organization OS. How can I help you today?"*
 
 ---
 
 ## Why Prompt-Only AI Coding Fails (And How Builder OS Solves It)
 
-| Failure Mode in Prompt-Only AI Coding | Why Prompt Rules Fail | How Builder OS Enforces It on Disk |
+| Real-World AI Coding Failure | What Happens with Prompt-Only Rules | How Builder OS Prevents It |
 | :--- | :--- | :--- |
-| **Silent Spec Drift** | Models forget early constraints and quietly alter architecture mid-build. | `verify-hash.ps1` locks LF-normalized SHA-256 digests of `01-prd.md` & `02-architecture.md` in `registers/spec-register.json`. Any mismatch triggers **`deny` (`SECURITY LOCK (Gate 3)`)**. |
-| **Scope Creep & Drive-By Edits** | Unrestricted write tools let agents touch unrelated files across `src/`. | `verify-approval.ps1` checks `registers/approval-register.json`. Writes to `projects/<name>/src/` without an unexpired token matching `allowedFiles` escalate to **`ask`**. |
-| **Approval Fatigue** | Asking permission on every single file edit slows real work to a crawl. | Once the Project Owner runs `grant-approval.ps1` for a task, writes to declared files and drafting in `docs/` & `tests/` pass autonomously (`allow`). |
-| **Session-Crash Amnesia** | A cleared chat or terminal crash wipes context of what was built or locked. | All state lives across **5 JSON registers** + `audit/audit-log.jsonl`. Running `/status` (`status-project.ps1`) reconstructs exact stage, hashes, tasks, and next step. |
-| **Blind Legacy Patching** | Agents immediately edit half-understood imported repos and break invariants. | **Gate 0 (`/study`)** classifies non-native codebases as `EXTERNAL_OR_INCOMPLETE` and blocks edits until Study Permission + optional `-Bootstrap`. |
-| **Dangerous Shell Execution** | One bad terminal command can wipe folders or push broken commits. | `verify-approval.ps1` inspects every `run_command` and escalates `git push`, `npm publish`, `rmdir /s`, `Remove-Item ... -Recurse -Force`, `drop table/database`, `format`, and `net user` to **`force_ask`**. |
-| **Multi-Project Contamination** | Keeping multiple initiatives in one workspace causes cross-project bleed. | Projects run inside isolated `projects/<name>/` directories (each with its own `.git`), canonical path-traversal guards, and atomic `.agents/active-context.json`. |
-| **Half-Baked Requirements** | Single-shot prompts lock vague specs before edge cases or non-goals are surfaced. | **Core Rule 14** enforces multi-round iterative discovery, dynamic options, `NG-*` Non-Goals, and candid partner pushback before `01-prd.md` can lock. |
+| **Context Loss Across Sessions** | A cleared chat or crash erases what was decided, locked, or half-built. | All state lives on disk across project registers and logs; `/status` reconstructs exact progress and next steps anytime. |
+| **Silent Spec Drift** | The AI tweaks architecture or requirements mid-flight without asking. | Locked specs are tied to cryptographic hashes; if a spec changes unexpectedly, code writes are blocked (`SECURITY LOCK (Gate 3)`). |
+| **AI Overcoding & Bloated Diffs** | Asked for a small fix, the AI dumps 10–80 unrequested lines, extra wrappers, or stray helper files. | **File-scope hooks** block edits outside declared task files, while **Lean Implementation (`Rule 10`)**, minimal TDD (`sdd-tdd`), **Post-Task Debt Checks (`Rule 11`)**, and independent review enforce the simplest working change. |
+| **Drive-By Edits & Approval Fatigue** | Either the AI edits unrelated modules, or prompts interrupt every tiny step. | You authorize one scoped, time-bounded token per task; approved test & implementation files run smoothly without repeated prompts. |
+| **Dangerous Shell Commands** | One bad terminal command deletes folders, drops tables, or pushes unreviewed commits. | Command hooks inspect terminal actions and force explicit human confirmation (`force_ask`) on destructive or external commands. |
+| **Blind Legacy Patching** | Pointed at an existing codebase, the AI patches a symptom and breaks hidden invariants. | **Gate 0 (`/study`)** classifies external/incomplete repos and blocks edits until Study Permission and structured onboarding finish. |
+| **Cross-Project Contamination** | Building two projects in one workspace mixes rules, specs, and context. | Each initiative sits in `projects/<name>/` with isolated `.git` history, path-containment guards, and explicit context switching (`/switch`). |
+| **Half-Baked Requirements** | Single-shot prompts miss edge cases, security boundaries, and what *not* to build. | **Core Rule 14** runs iterative clarity rounds with dynamic choices and candid risk pushback before any PRD can lock. |
 
 ---
 
-## Architecture & Enforcement Pipeline
+## Technical Architecture & Enforcement Pipeline
 
-### 1. Deterministic `PreToolUse` & `PostToolUse` Hook Engine
+### 1. Deterministic `PreToolUse` & `PostToolUse` Hook Engine (`hooks.json`)
 
 ![Hook Enforcement Pipeline](assets/hook-enforcement-flow.svg)
 
@@ -74,11 +87,11 @@ flowchart LR
 
 ![Lifecycle and Workspace Isolation](assets/lifecycle-and-isolation.svg)
 
-For full JSON schemas, token format, canonical path validation, and script vs. rule enforcement boundaries, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Under the hood, every project maintains **5 JSON registers** (`project-register.json`, `spec-register.json`, `decision-register.json`, `task-register.json`, `approval-register.json`) plus an append-only UTF-8 `audit/audit-log.jsonl` trail and LF-normalized SHA-256 specification digests (`verify-hash.ps1`). For full JSON schemas, token format, and canonical path validation, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
-## Candid Trade-Offs: Where Builder OS Can Feel Hectic (And Why It's Worth It)
+## Candid Trade-Offs & Honest Enforcement Boundaries
 
 Builder OS does **not** optimize for "one prompt -> 10 unreviewed files in 15 seconds." Deliberate checkpoints add 2–5 minutes upfront so you avoid hours of silent breakage later:
 
@@ -90,12 +103,15 @@ Builder OS does **not** optimize for "one prompt -> 10 unreviewed files in 15 se
 | **4. Strict Red-Green-Refactor (`sdd-tdd`)** | AI writes `src/` implementation first, then skips tests or writes shallow happy-path mocks. | Requires a failing test in `tests/` first, followed by lean `src/` code and post-task debt checks. | **Stops "compiled once" illusions** and leaves clean regression coverage on every feature. |
 | **5. Gate 0 Refusal on Legacy Repos (`/study`)** | Agent immediately patches a symptom in an unstudied codebase, breaking hidden invariants elsewhere. | Refuses edits until Study Permission, `study-project.ps1` structural inspection, and `-Bootstrap` complete. | **Prevents cascading regressions** in imported or half-built projects. |
 
-### Honest Scope & Script-vs-Rule Enforcement Boundaries
-- **Is:** A zero-dependency Windows PowerShell 5.1+ / `.NET SHA256` governance OS built natively for Antigravity workspaces (`AGENTS.md`, `.agents/hooks.json`, `skills/`, `subagents/`, `workflows/`).
-- **Isn't:** A hosted SaaS dashboard, a Node/Python package dependency, or a Linux/macOS bash suite (cross-platform PowerShell Core support is welcome via contributions).
-- **Script-Enforced vs. Agent-Rule-Enforced Today:**
-  - `verify-approval.ps1` deterministically gates `projects/<name>/src/` writes (active token + LF SHA-256 check) and escalates the 8 destructive/external `run_command` patterns (`force_ask`). Other project files (e.g., `registers/*.json`, `package.json`) and safe commands currently default to `allow`; `grant-approval.ps1`'s `allowedCommands` field is advisory token metadata.
-  - `new-project.ps1` and `status-project.ps1` inspect and enforce the startup `origin` remote check in PowerShell (`CONNECTED:` vs. `NOT_CONNECTED`); subsequent Gate 1, Gate 2, Gate 3 TDD, and `DELTA-*` milestone git commits/pushes are orchestrated by the agent under **Rule 13** (with `git push` still requiring PO Gate 4 approval).
+### Script-Enforced vs. Agent-Rule-Enforced Boundaries (Full Transparency)
+- **Deterministic PowerShell Hook / Script Enforcement (`scripts/` + `.agents/hooks.json`):**
+  - `verify-approval.ps1` (`PreToolUse`): gates `projects/<name>/src/` writes by checking an active unexpired token covering `allowedFiles` and matching LF-normalized SHA-256 hash (`allow` / `ask` / `deny` `SECURITY LOCK (Gate 3)`), and escalates the 8 destructive/external `run_command` patterns (`force_ask`). Unmatched non-`src/` project files (such as `package.json` or `registers/*.json`) currently default to `allow`; `grant-approval.ps1`'s `allowedCommands` field is advisory metadata; and Gate 3 `deny` triggers dynamically without mutating `approval-register.json`.
+  - `audit-action.ps1` (`PostToolUse` `*`): logs executed tool payloads chronologically to `audit/audit-log.jsonl`.
+  - `new-project.ps1` & `status-project.ps1`: enforce canonical path containment (`^[a-zA-Z0-9_\-]+$`) and check GitHub `origin` status (`CONNECTED:` vs. `NOT_CONNECTED`).
+- **Agent-Rule / Skill / Independent-Review Enforcement (`AGENTS.md` + `.agents/`):**
+  - **In-file overcoding & bloat prevention** (stopping an agent from dumping 10–80 extra lines inside an allowed file): enforced by **Rule 10 (Lean Implementation)**, **Rule 11 (Post-Task Debt Check)**, **`sdd-tdd`** (*simplest code in `src/` to pass*), and **`sdd-adversarial-review`** (*Over-Engineering audit*)—the PowerShell hook enforces *which* files may be edited, not diff line count.
+  - **Independent Review (`security-auditor` & `adversarial-critic`):** Invoked via workflow rules at Gate 1 (`sdd-prd`), Gate 2 (`sdd-architecture`), and Stage 12 (`sdd-adversarial-review` -> `audit/critique-[stage]-[date].md`), rather than automated `.ps1` hook triggers.
+  - **Post-Gate Milestone Git Checkpoints (`Rule 13`):** Commits/pushes after Gate 1 lock, Gate 2 lock, Gate 3 TDD tasks, and `DELTA-*` updates are orchestrated by the agent under Rule 13 + `.agents/workflows/help.md` (with `git push` still gated by Gate 4 `force_ask`).
 
 ---
 
@@ -123,7 +139,7 @@ Builder OS does **not** optimize for "one prompt -> 10 unreviewed files in 15 se
 | `adversarial-critic` | `PROPOSE` | Red-teams PRDs, architectures, and code (`sdd-adversarial-review`); immune to censorship, reports to PO. |
 | `security-auditor` | `PROPOSE` | Verifies SHA-256 hashes, audit trails, and zero-secrets policy; read-only authority reporting to PO. |
 
-Specialist templates included in [.agents/subagent-templates/](.agents/subagent-templates): `database-architect`, `devops-engineer`, and `penetration-tester`.
+Specialist templates included in [.agents/subagent-templates/](.agents/subagent-templates): `database-architect`, `devops-engineer`, and `penetration-tester`. Independent reviews run at Gate 1 (`sdd-prd`), Gate 2 (`sdd-architecture`), and code-review stages (`sdd-adversarial-review`), saving unedited findings to `audit/critique-[stage]-[date].md`.
 
 ---
 

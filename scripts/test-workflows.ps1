@@ -667,7 +667,7 @@ try {
 
     # Restore pre-test active context
     if ($originalContext) {
-        Set-Content -Path $contextFile -Value $originalContext
+        Set-Content -Path $contextFile -Value $originalContext -NoNewline
     }
 }
 
