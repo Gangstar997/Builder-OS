@@ -22,7 +22,7 @@ try {
         Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Empty hook payload received; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
     }
 
-    $basePlanFile = Join-Path $baseWsRoot ".agents\harness-plan.json"
+    $basePlanFile = Join-Path $baseWsRoot ".agents/harness-plan.json"
     $activePlan = Get-HarnessPlan -WsRoot $baseWsRoot
     if ((Test-Path -LiteralPath $basePlanFile) -and -not $activePlan) {
         Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Corrupted .agents/harness-plan.json; failing closed to Project Owner." -Adapter $adapter -Plan $null
@@ -32,7 +32,7 @@ try {
     $adapter = $event.adapter
 
     # Prefer event workspace plan when available and valid; fail closed if corrupt
-    $eventPlanFile = Join-Path $event.wsRoot ".agents\harness-plan.json"
+    $eventPlanFile = Join-Path $event.wsRoot ".agents/harness-plan.json"
     if (Test-Path -LiteralPath $eventPlanFile) {
         $eventPlan = Get-HarnessPlan -WsRoot $event.wsRoot
         if (-not $eventPlan) {
@@ -63,6 +63,11 @@ try {
             'npm\s+publish',
             'rmdir\s+/s',
             'Remove-Item.*-Recurse.*-Force',
+            'rm\s+-[a-zA-Z]*r[a-zA-Z]*f',
+            'rm\s+--no-preserve-root',
+            'mkfs\.',
+            'dd\s+if=.*of=/dev/',
+            'chmod\s+-R\s+777\s+/',
             'drop\s+database',
             'drop\s+table',
             'format\s+[a-zA-Z]:',
@@ -131,13 +136,16 @@ try {
                     $matchedToken = $null
                     $nowUtc = (Get-Date).ToUniversalTime()
 
+                    $isWinHost = ($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows -or ($env:OS -eq 'Windows_NT')
+                    $fileCmp = if ($isWinHost) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+
                     foreach ($tok in $tokens) {
                         if ($tok.status -eq "ACTIVE") {
                             $expires = [DateTime]::Parse($tok.expiresAtUtc).ToUniversalTime()
                             if ($nowUtc -le $expires) {
                                 foreach ($file in $tok.allowedFiles) {
                                     $cleanFile = $file.Replace('\', '/')
-                                    if ($normalizedPath.EndsWith($cleanFile) -or $normalizedPath -match [regex]::Escape($cleanFile)) {
+                                    if ($normalizedPath.EndsWith($cleanFile, $fileCmp) -or $normalizedPath -match [regex]::Escape($cleanFile)) {
                                         $matchedToken = $tok
                                         break
                                     }
@@ -152,7 +160,8 @@ try {
                     }
 
                     $specPath = $matchedToken.specPath
-                    $fullSpecPath = if ([System.IO.Path]::IsPathRooted($specPath)) { $specPath } else { Join-Path $projectDir $specPath }
+                    $cleanSpecPath = "$specPath".Replace('\', '/')
+                    $fullSpecPath = if ([System.IO.Path]::IsPathRooted($cleanSpecPath)) { $cleanSpecPath } else { Join-Path $projectDir $cleanSpecPath }
                     $currentHash = & $verifyHashScript -FilePath $fullSpecPath
 
                     if ($currentHash -ne $matchedToken.documentSha256) {

@@ -4,6 +4,7 @@ param(
     [string[]]$Tool = @("auto"),
     [string]$CustomName,
     [string]$TargetDir,
+    [ValidateSet("auto", "windows", "posix")][string]$TargetOS = "auto",
     [switch]$DetectOnly,
     [switch]$DryRun,
     [switch]$NoWritePlan,
@@ -14,7 +15,7 @@ param(
 $wsRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "harness-lib.ps1")
 
-$planPath = Join-Path $wsRoot ".agents\harness-plan.json"
+$planPath = Join-Path $wsRoot ".agents/harness-plan.json"
 $plan = Get-HarnessPlan -WsRoot $wsRoot
 if (-not $plan) {
     Write-Error "Cannot load valid data plan at '$planPath'."
@@ -80,30 +81,47 @@ function New-InstructionContent {
 ## Mandatory Core Governance Protocol (v2.0.0)
 
 1. **Human Authority & Role Separation:** The human user is the **Project Owner (PO)**. Respect ``PROPOSE`` vs. ``EXECUTE`` boundaries and preserve independent ``adversarial-critic`` and ``security-auditor`` findings without suppression.
-2. **State & Isolation:** Reconstruct project state from ``registers/`` via ``powershell -File scripts/status-project.ps1``; isolate new software initiatives under ``projects/<name>/`` via ``scripts/new-project.ps1``.
+2. **State & Isolation:** Reconstruct project state from ``registers/`` via ``pwsh -File scripts/status-project.ps1`` (or ``powershell -File scripts/status-project.ps1`` on Windows PS 5.1); isolate new software initiatives under ``projects/<name>/`` via ``scripts/new-project.ps1``.
 3. **Gates ``0``–``5`` & Spec Locks:**
    - **Gate 0 (``/study``):** Never edit external/imported code without explicit PO Study Permission + ``scripts/study-project.ps1``.
    - **Gate 1–2 (``docs/01-prd.md``, ``docs/02-architecture.md``):** Complete multi-round Rule 14 clarity (Plain-Language + ``[Tech: ...]``, dynamic ``N`` options + Custom) before locking spec SHA-256 hashes.
    - **Gate 3 (``src/`` writes):** Requires an active, non-expired token in ``registers/approval-register.json`` issued via ``scripts/grant-approval.ps1`` matching current spec SHA-256.
-   - **Gate 4 (Shell Guard):** Escalate destructive/external commands (``git push``, ``npm publish``, ``rmdir /s``, etc.) for explicit PO authorization.
+   - **Gate 4 (Shell Guard):** Escalate destructive/external commands (``git push``, ``npm publish``, ``rm -rf``, ``rmdir /s``, etc.) for explicit PO authorization.
    - **Gate 5 (Export):** Separate clean ``release/`` output from governance memory via ``scripts/export-project.ps1``.
 4. **Control-Plane Protection:** Never modify ``.agents/hooks.json``, ``.agents/harness-plan.json``, ``.claude/settings.json``, ``scripts/``, or ``registers/`` without explicit PO authorization.
 
 ## Harness Mapping (From ``.agents/harness-plan.json``)
 - **Tool Categories:** ``shell_exec=[$shellTools]`` | ``file_write=[$writeTools]`` | ``file_edit=[$editTools]``
 - **Abstract Model Tiers:** ``reasoning=$($Profile.modelTiers.reasoning)`` | ``fast=$($Profile.modelTiers.fast)``
-- **Governance CLI Scripts (Canonical Bridge):**
-  - Pre-check: ``powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-approval.ps1``
-  - Post-audit: ``powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\audit-action.ps1``
+- **Governance CLI Scripts (Canonical Bridge — use ``pwsh`` on macOS/Linux/PS7+ or ``powershell`` on Windows PS 5.1):**
+  - Pre-check: ``pwsh -NoProfile -File ./scripts/verify-approval.ps1``
+  - Post-audit: ``pwsh -NoProfile -File ./scripts/audit-action.ps1``
   - Status / Export / Import: ``scripts/status-project.ps1``, ``scripts/export-project.ps1``, ``scripts/import-project.ps1``
 "@
 }
 
 function New-HookConfigContent {
-    param([string]$HarnessId, $Profile, [string]$DestPath, [string]$RootForScripts)
+    param([string]$HarnessId, $Profile, [string]$DestPath, [string]$RootForScripts, [string]$OsMode)
     $fmt = $Profile.hookConfig.format
-    $preCmd  = "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$RootForScripts\scripts\verify-approval.ps1'`""
-    $postCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"& '$RootForScripts\scripts\audit-action.ps1'`""
+    $normScriptsRoot = $RootForScripts.Replace('\', '/').TrimEnd('/')
+    $isWin = if ($OsMode -eq "windows") { $true } elseif ($OsMode -eq "posix") { $false } else {
+        ($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows -or ($env:OS -eq 'Windows_NT')
+    }
+
+    if ($isWin) {
+        $psExe = Get-PowerShellExecutable
+        $psLeaf = Split-Path -Leaf $psExe
+        if ($psLeaf -match '^pwsh') {
+            $preCmd  = "`"$psExe`" -NoProfile -File `"$normScriptsRoot/scripts/verify-approval.ps1`""
+            $postCmd = "`"$psExe`" -NoProfile -File `"$normScriptsRoot/scripts/audit-action.ps1`""
+        } else {
+            $preCmd  = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$normScriptsRoot/scripts/verify-approval.ps1`""
+            $postCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$normScriptsRoot/scripts/audit-action.ps1`""
+        }
+    } else {
+        $preCmd  = "sh `"$normScriptsRoot/scripts/invoke-hook.sh`" verify-approval.ps1"
+        $postCmd = "sh `"$normScriptsRoot/scripts/invoke-hook.sh`" audit-action.ps1"
+    }
 
     if ($fmt -eq "claude-settings") {
         $matcherTools = @($Profile.toolMap.shell_exec + $Profile.toolMap.file_write + $Profile.toolMap.file_edit) -join "|"
@@ -192,9 +210,9 @@ if (-not $DetectOnly) {
         # Instruction Targets
         foreach ($tgt in $prof.instructionTargets) {
             $relTargetPath = if ($id -eq "custom" -and $CustomName) {
-                ".$CustomName\BUILDER_OS_RULES.md"
+                ".$CustomName/BUILDER_OS_RULES.md"
             } else {
-                "$($tgt.path)".Replace('/', '\')
+                "$($tgt.path)".Replace('\', '/')
             }
             $fullPath = Join-Path $resolvedTarget $relTargetPath
             $exists = Test-Path -LiteralPath $fullPath
@@ -214,7 +232,7 @@ if (-not $DetectOnly) {
 
         # Hook / Bridge Config Targets
         if ($prof.hookConfig -and $prof.hookConfig.path) {
-            $relHookPath = "$($prof.hookConfig.path)".Replace('/', '\')
+            $relHookPath = "$($prof.hookConfig.path)".Replace('\', '/')
             $fullHookPath = Join-Path $resolvedTarget $relHookPath
             $hookExists = Test-Path -LiteralPath $fullHookPath
 
@@ -222,7 +240,7 @@ if (-not $DetectOnly) {
                 $actions.Add([PSCustomObject]@{ harness = $id; file = $relHookPath; status = "PRESERVED"; hookMode = $prof.hookMode })
                 continue
             }
-            $hookJson = New-HookConfigContent -HarnessId $id -Profile $prof -DestPath $fullHookPath -RootForScripts $wsRoot
+            $hookJson = New-HookConfigContent -HarnessId $id -Profile $prof -DestPath $fullHookPath -RootForScripts $wsRoot -OsMode $TargetOS
             if ($hookJson) {
                 if ($DryRun) {
                     $actions.Add([PSCustomObject]@{ harness = $id; file = $relHookPath; status = "DRY_RUN_WRITE"; hookMode = $prof.hookMode })

@@ -10,7 +10,7 @@
 
 [![Version: 2.0.0](https://img.shields.io/badge/Version-2.0.0-6f42c1.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform: Windows PowerShell 5.1+](https://img.shields.io/badge/Platform-Windows%20PowerShell%205.1%2B-012456.svg)](#quick-start)
+[![Platform: Windows PS 5.1+ | macOS/Linux pwsh 7+](https://img.shields.io/badge/Platform-Win%20PS%205.1%2B%20%7C%20macOS%2FLinux%20pwsh%207%2B-012456.svg)](#quick-start)
 [![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg)](#why-prompt-only-ai-coding-fails-and-how-builder-os-solves-it)
 [![Author: Babu Singh](https://img.shields.io/badge/Author-Babu%20Singh-black.svg)](#author--license)
 
@@ -38,8 +38,8 @@ Instead of letting an AI assistant drift, forget earlier decisions, or make mess
 - **Keeps Memory on Disk & Exports Cleanly:** Specs, decisions, tasks, and history live on disk for instant crash recovery—and `/export` splits clean deployable app code (`release/`) from full portable governance memory so `/import` resumes seamlessly on any PC.
 
 ### Builder OS Is vs. Is Not
-- ✅ **What it IS:** A zero-dependency Windows PowerShell + Markdown + JSON operating system (`AGENTS.md`, `.agents/`, `scripts/`, `templates/`) built natively for **Google Antigravity** with a data-driven **Multi-Tool Adapter Layer** (`.agents/harness-plan.json` + `scripts/setup-harness.ps1`) supporting **Claude Code**, **Codex CLI**, **OpenClaw**, **Hermes**, and custom harnesses on Windows 10/11.
-- ❌ **What it IS NOT:** A hosted cloud dashboard, a Node/Python package dependency, a Linux/macOS bash suite, or a "one-click magic prompt" that skips review.
+- ✅ **What it IS:** A zero-dependency PowerShell (`PowerShell 5.1+` / `pwsh 7+`) + Markdown + JSON operating system (`AGENTS.md`, `.agents/`, `scripts/`, `templates/`) built natively for **Google Antigravity** with a data-driven **Multi-Tool Adapter Layer** (`.agents/harness-plan.json` + `scripts/setup-harness.ps1`) supporting **Claude Code**, **Codex CLI**, **OpenClaw**, **Hermes**, and custom harnesses across **Windows, macOS, and Linux**.
+- ❌ **What it IS NOT:** A hosted cloud dashboard, a Node/Python package dependency, or a "one-click magic prompt" that skips review.
 
 > *"Hey there, it's BuilderOS — your human-governed AI Development Organization OS. How can I help you today?"*
 
@@ -53,7 +53,7 @@ Instead of letting an AI assistant drift, forget earlier decisions, or make mess
 | **Silent Spec Drift** | Locks specifications with cryptographic hashes (`verify-hash.ps1`); changed specs revoke code access (`SECURITY LOCK (Gate 3)`). | Code stays aligned with what you actually approved. |
 | **AI Overcoding (10–80 Line Bloat)** | **File-scope hooks** block stray files; **Lean Implementation (`Rule 10`)**, minimal TDD (`sdd-tdd`), **Debt Checks (`Rule 11`)**, and red-team review trim excess code. | Minimal, clean diffs instead of over-engineered wrappers. |
 | **Unscoped Edits & Prompt Fatigue** | One time-bounded token per task authorizes declared implementation files cleanly (`grant-approval.ps1`). | Focused autonomy inside scope without constant nag prompts. |
-| **Risky Terminal Commands** | Command hooks intercept destructive/external shell patterns (`git push`, `rmdir /s`, `drop table`, etc.) with `force_ask`. | No accidental wipes or unapproved remote pushes. |
+| **Risky Terminal Commands** | Command hooks intercept destructive/external shell patterns across Windows & POSIX (`git push`, `rm -rf`, `rmdir /s`, `drop table`, etc.) with `force_ask`. | No accidental wipes or unapproved remote pushes. |
 | **Blind Legacy Patching** | **Gate 0 (`/study`)** inspects non-native repos and blocks edits until Study Permission + onboarding finish. | Zero reckless patches on half-understood codebases. |
 | **Multi-Project Contamination** | Isolates every project under `projects/<name>/` with its own `.git`, path guards, and `/switch` context lock. | Work on multiple initiatives without context bleeding. |
 | **Portable Delivery & Re-Import** | `/export` separates clean runnable `release/` code from portable governance memory for `/import` on any machine. | Ship spotless production builds while carrying full history anywhere. |
@@ -65,15 +65,15 @@ Instead of letting an AI assistant drift, forget earlier decisions, or make mess
 Most AI tools trap your project's context inside one chat window—or dump internal prompt files into your deployable app folder. **`export-project.ps1` (`/export`) solves both in one step** by splitting every exported project into two clean sibling folders:
 
 ```text
-<destination>\<project-name>\
-├── release\               <- 1. Clean Deliverable: runnable app code & assets ONLY (zero OS/PRD/register files)
-├── <project-name>\        <- 2. Portable OS Memory: docs/, registers/, audit/, .agents/, AGENTS.md
+<destination>/<project-name>/
+├── release/               <- 1. Clean Deliverable: runnable app code & assets ONLY (zero OS/PRD/register/harness files)
+├── <project-name>/        <- 2. Portable OS Memory: docs/, registers/, audit/, .agents/, AGENTS.md
 ├── export-manifest.json   <- Locked spec SHA-256 hashes, version, stage & task completion summary
 └── README.md              <- Clear instructions for hosting release/ vs. re-importing into Builder OS
 ```
 
-- 🚀 **Ready to Host (`release/`):** Deploy `release/` straight to production, CI/CD, or a client repo—with **zero** internal PRDs, registers, or governance clutter inside.
-- 🧳 **Resume on Any PC (`/import`):** Send `<destination>\<project-name>` to another Windows machine, run `scripts/import-project.ps1`, and Builder OS restores both code and governance memory, syncs fresh host OS rules, verifies every locked SHA-256 spec hash (`[VERIFIED]` or `[DRIFT]` alert if modified), and picks up at the exact task where you stopped.
+- 🚀 **Ready to Host (`release/`):** Deploy `release/` straight to production, CI/CD, or a client repo—with **zero** internal PRDs, registers, or generated tool setup files inside.
+- 🧳 **Resume on Any OS / PC (`/import`):** Send `<destination>/<project-name>` to any Windows, macOS, or Linux machine, run `scripts/import-project.ps1`, and Builder OS restores code and governance memory, strips untrusted source hooks (`[GUARD]`), syncs fresh host OS rules, verifies every locked SHA-256 spec hash (`[VERIFIED]` or `[DRIFT]`), and resumes at the exact task where you stopped.
 
 ---
 
@@ -87,10 +87,12 @@ Most AI tools trap your project's context inside one chat window—or dump inter
 flowchart LR
     Agent["AI Agent Tool Call<br/>(write_file | edit_file | run_command | read)"] --> Pre["PreToolUse Hook (15s)<br/>write_file | edit_file | run_command<br/>scripts/verify-approval.ps1"]
     Agent -->|"Read-only / unmatched tools (*)"| Post["PostToolUse Hook (10s, matcher: *)<br/>scripts/audit-action.ps1 -> audit/audit-log.jsonl"]
-    Pre -->|"run_command"| Gate4["Gate 4 Destructive Pattern Guard<br/>git push, npm publish, rmdir /s, drop table..."]
-    Gate4 -->|"Destructive / External"| ForceAsk["force_ask<br/>(PO Escalation)"]
+    Pre -->|"shell_exec (run_command / Bash)"| Gate4["Gate 4 Destructive Pattern Guard<br/>git push, npm publish, rm -rf, rmdir /s, drop table..."]
+    Gate4 -->|"Destructive / External"| ForceAsk["force_ask<br/>(ask on 3-state tools)"]
     Gate4 -->|"Safe Command"| Allow["allow"]
-    Pre -->|"docs/, drafts/, tests/, .agents/"| Allow
+    Pre -->|"Unknown / unmapped tool"| AskUnmapped["ask<br/>(Fail Closed)"]
+    Pre -->|"Protected paths (.agents/, scripts/, registers/, AGENTS.md, CLAUDE.md)"| AskCtrl["ask<br/>(Control-Plane Guard)"]
+    Pre -->|"docs/, drafts/, templates/, tests/"| Allow
     Pre -->|"projects/&lt;name&gt;/src/"| Token["Check registers/approval-register.json<br/>ACTIVE + Unexpired + allowedFiles"]
     Token -->|"Missing or Unscoped"| Ask["ask"]
     Token -->|"Token Found"| Hash["scripts/verify-hash.ps1<br/>LF-Normalized SHA-256"]
@@ -120,6 +122,8 @@ Rather than duplicating governance logic per tool, [.agents/harness-plan.json](.
 | `hermes` | `rule-only` | `.hermes/BUILDER_OS_RULES.md` | Advisory rules + explicit OS script invocation (`PreToolUse` blocking not native) |
 | `custom` | `rule-only` | `.<tool>/BUILDER_OS_RULES.md` | Fail-closed starter template (`toolMap` empty by default; zero auto-granted permissions) |
 
+- **Cross-OS Hook Execution:** On macOS/Linux/POSIX shells, [.agents/hooks.json](.agents/hooks.json) and generated `.claude/settings.json` resolve `pwsh` via [scripts/invoke-hook.sh](scripts/invoke-hook.sh) (`#!/bin/sh`, strict `LF`) and fail closed cleanly (`ask` JSON) if `pwsh` is missing; on Windows, they resolve `pwsh` with `powershell.exe` fallback. Override target hook format explicitly anytime with `-TargetOS auto|windows|posix` or register future tools with `-Tool custom -CustomName <name>`.
+
 ---
 
 ## ⚖️ Candid Trade-Offs & Honest Enforcement Boundaries
@@ -134,7 +138,7 @@ Builder OS prioritizes **predictability over speed-at-all-costs**. Five intentio
 
 ### Script-Enforced vs. Agent-Rule-Enforced Boundaries (Zero Overclaiming)
 - 🔒 **PowerShell Hook / Script Enforcement (`scripts/` + `.agents/hooks.json` + `.agents/harness-plan.json`):**
-  - `verify-approval.ps1` (`PreToolUse` / canonical bridge via `harness-lib.ps1`): normalizes Antigravity, Claude Code (`Write`/`Edit`/`MultiEdit`/`Bash`), and canonical payloads; gates `projects/<name>/src/` writes via active token + `allowedFiles` + LF-normalized SHA-256 (`allow` / `ask` / `deny` `SECURITY LOCK (Gate 3)`); **protects control-plane paths** (`.agents/`, `.claude/`, `.codex/`, `.openclaw/`, `.hermes/`, `scripts/`, `registers/`, `AGENTS.md`, `CLAUDE.md`, and out-of-workspace targets → `ask`); **fails closed (`ask`) on unknown/unmapped mutating tools or corrupt plan files**; and escalates 8 destructive/external shell patterns (`force_ask` → `ask` on 3-state tools). `grant-approval.ps1`'s `allowedCommands` remains advisory metadata, and Gate 3 `deny` checks dynamically without mutating `approval-register.json`.
+  - `verify-approval.ps1` (`PreToolUse` / canonical bridge via `harness-lib.ps1`): normalizes Antigravity, Claude Code (`Write`/`Edit`/`MultiEdit`/`Bash`), and canonical payloads; gates `projects/<name>/src/` writes via active token + `allowedFiles` + LF-normalized SHA-256 (`allow` / `ask` / `deny` `SECURITY LOCK (Gate 3)`); **protects control-plane paths** (`.agents/`, `.claude/`, `.codex/`, `.openclaw/`, `.hermes/`, `scripts/`, `registers/`, `AGENTS.md`, `CLAUDE.md`, and out-of-workspace targets → `ask`); **fails closed (`ask`) on unknown/unmapped mutating tools or corrupt plan files**; and escalates destructive/external shell patterns across Windows & POSIX (`git push`, `npm publish`, `rmdir /s`, `rm -rf`, `mkfs.`, `dd if=...of=/dev/`, `drop table`, etc. → `force_ask`, mapped to `ask` on 3-state tools). `grant-approval.ps1`'s `allowedCommands` remains advisory metadata, and Gate 3 `deny` checks dynamically without mutating `approval-register.json`.
   - `audit-action.ps1` (`PostToolUse` `*`): normalizes multi-harness tool payloads and appends every invocation to `audit/audit-log.jsonl`.
   - `new-project.ps1`, `status-project.ps1`, `export-project.ps1`, `import-project.ps1`, `study-project.ps1`, `delete-project.ps1`: enforce `^[a-zA-Z0-9_\-]+$` containment, GitHub `origin` checks, zero-OS-clutter `release/` exports across all generated harness files, and untrusted source hook stripping on `/import` + `/study`.
 - 📋 **Agent-Rule / Skill / Independent-Review Enforcement (`AGENTS.md` + `.agents/`):**
@@ -179,13 +183,14 @@ Specialist templates in [.agents/subagent-templates/](.agents/subagent-templates
 | `/new` | `scripts/new-project.ps1` | Scaffolds `projects/<name>/`, initializes `.git` (`main`), switches active context, checks GitHub remote (`-RepoUrl`, `-SkipGitHubPrompt`). |
 | `/status` | `scripts/status-project.ps1` | Reconstructs live stage, `GitHubRemote` status, spec hashes, task counts, active tokens, and next step (`-All`, `-Json`). |
 | `/switch` | `scripts/switch-project.ps1` | Atomically updates `.agents/active-context.json` to keep multi-project sessions isolated. |
-| `/study` | `scripts/study-project.ps1` | Classifies `NATIVE_OS` vs. `EXTERNAL_OR_INCOMPLETE`, enforces Gate 0, and supports `-Bootstrap` non-destructively. |
-| `/export` | `scripts/export-project.ps1` | Splits clean `release/` build from `<project>/` governance memory + `export-manifest.json`. |
-| `/import` | `scripts/import-project.ps1` | Restores exported bundle anywhere, syncs fresh host OS rules, and flags `[DRIFT]` if any spec hash changed. |
+| `/study` | `scripts/study-project.ps1` | Classifies `NATIVE_OS` vs. `EXTERNAL_OR_INCOMPLETE`, enforces Gate 0, warns `[UNTRUSTED_HOOKS_IGNORED]` on external hooks, and supports `-Bootstrap`. |
+| `/export` | `scripts/export-project.ps1` | Splits clean `release/` build (stripping OS & harness artifacts) from `<project>/` governance memory + `export-manifest.json`. |
+| `/import` | `scripts/import-project.ps1` | Restores exported bundle anywhere, strips untrusted source hooks (`[GUARD]`), syncs host OS rules, and flags `[DRIFT]` if any spec hash changed. |
 | `/delete` | `scripts/delete-project.ps1` | Validates path containment, shows size summary, requires `YES`, clears read-only `.git` locks, and audits deletion. |
 | `/help` | `.agents/workflows/help.md` | Prints all commands, Gates `0`–`5`, `DELTA-*`, Rule 13 checkpointing, and Rule 14 rules. |
-| — | `scripts/setup-harness.ps1` | Auto-detects tools via `.agents/harness-plan.json` and generates per-tool setup files (`-DetectOnly`, `-Tool`, `-CustomName`). |
-| — | `scripts/harness-lib.ps1` | Shared data-plan loader, tool mapper, control-plane path guard, and canonical hook event normalizer. |
+| — | `scripts/setup-harness.ps1` | Auto-detects tools via `.agents/harness-plan.json` and generates per-tool setup files (`-DetectOnly`, `-Tool`, `-TargetOS`, `-CustomName`). |
+| — | `scripts/harness-lib.ps1` | Shared data-plan loader, PowerShell runtime resolver (`pwsh`/`powershell.exe`), tool mapper, path guard & event normalizer. |
+| — | `scripts/invoke-hook.sh` | Lightweight POSIX hook launcher (`#!/bin/sh`) resolving `pwsh` or failing closed (`ask` JSON) when missing. |
 | — | `scripts/verify-hash.ps1` | Computes deterministic `LF`-normalized UTF-8 SHA-256 digests. |
 | — | `scripts/grant-approval.ps1` | Issues atomic time-bounded execution tokens bound to spec SHA-256 + target files. |
 
@@ -194,50 +199,57 @@ Specialist templates in [.agents/subagent-templates/](.agents/subagent-templates
 ## Quick Start
 
 ### Prerequisites
-- Windows 10 / 11 with **PowerShell 5.1+** (or PowerShell 7+) & **Git**
+- **Windows 10 / 11:** **PowerShell 5.1+** (built-in) or **PowerShell 7+ (`pwsh`)** & **Git**
+- **macOS / Linux:** **PowerShell 7+ (`pwsh`)** & **Git** (if `pwsh` is missing on POSIX, `scripts/invoke-hook.sh` safely fails closed with `ask` JSON)
 
 ### 1. Clone & Run Isolated Self-Tests
-Both suites run with zero leftover artifacts (`test-workflows.ps1` runs `17 / 17` checks, including auto-detection, multi-tool setup generation, clean `export`/`import`, `<1s` read-only doc link/anchor, SVG XML, and hygiene checks in `TEST 15`):
+Both suites run with zero leftover artifacts (`test-workflows.ps1` runs `17 / 17` checks, including auto-detection, multi-tool setup generation, clean `export`/`import`, `<1s` read-only doc link/anchor, SVG XML, and hygiene checks in `TEST 15` — use `pwsh` on macOS/Linux/PS7+ or `powershell` on Windows PS 5.1):
 
 ```powershell
 git clone https://github.com/Gangstar997/Builder-OS.git
 cd Builder-OS
 
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-governance.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-workflows.ps1
+# Windows PowerShell 5.1+:
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/test-governance.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/test-workflows.ps1
+
+# macOS / Linux / PowerShell 7+ (pwsh):
+pwsh -NoProfile -File ./scripts/test-governance.ps1
+pwsh -NoProfile -File ./scripts/test-workflows.ps1
 ```
 
 ### 2. Start an Isolated Project
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new-project.ps1 -Name "payments-api"
+pwsh -NoProfile -File ./scripts/new-project.ps1 -Name "payments-api"
+# (On Windows PS 5.1 use: powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/new-project.ps1 ...)
 # Non-interactive options: -RepoUrl "https://github.com/<user>/payments-api.git" or -SkipGitHubPrompt
 ```
 
 ### 3. Lock Specs & Issue a Scoped Task Token
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-hash.ps1 -FilePath ".\projects\payments-api\docs\02-architecture.md"
+pwsh -NoProfile -File ./scripts/verify-hash.ps1 -FilePath "./projects/payments-api/docs/02-architecture.md"
 
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\grant-approval.ps1 `
+pwsh -NoProfile -File ./scripts/grant-approval.ps1 `
   -Project "payments-api" `
   -TaskId "TASK-001" `
-  -SpecFile "docs\02-architecture.md" `
-  -Files "src\ledger.ts","tests\ledger.test.ts"
+  -SpecFile "docs/02-architecture.md" `
+  -Files "src/ledger.ts","tests/ledger.test.ts"
 ```
 
 ### 4. Auto-Detect Tools, Recover State, Export Clean Code, or Resume Anywhere
 ```powershell
 # Detect installed AI coding tools and generate matching setup files from .agents/harness-plan.json
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-harness.ps1 -DetectOnly
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-harness.ps1 -Tool claude-code
+pwsh -NoProfile -File ./scripts/setup-harness.ps1 -DetectOnly
+pwsh -NoProfile -File ./scripts/setup-harness.ps1 -Tool claude-code -TargetOS auto
 
 # Reconstruct exact project state after a crash or new session
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\status-project.ps1 -Name "payments-api"
+pwsh -NoProfile -File ./scripts/status-project.ps1 -Name "payments-api"
 
 # Export separated release/ deliverable + portable governance bundle
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\export-project.ps1 -Name "payments-api" -Destination "C:\exports"
+pwsh -NoProfile -File ./scripts/export-project.ps1 -Name "payments-api" -Destination "./exports"
 
-# Resume on any other machine with full spec verification & synced host rules
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\import-project.ps1 -Source "C:\exports\payments-api"
+# Resume on any Windows, macOS, or Linux machine with full spec verification & synced host rules
+pwsh -NoProfile -File ./scripts/import-project.ps1 -Source "./exports/payments-api"
 ```
 
 ### Verified CLI Outputs (Real Test Captures)
@@ -326,7 +338,7 @@ TEST 12 PASSED: All 5 operational actions (EXPORT, IMPORT, DELETE, STUDY, BOOTST
 TEST 13 PASSED: State reconstructed accurately from disk (stage, tasks, specs, guidance)
 TEST 14 PASSED: Context switching, invalid rejection, and active project tracking verified
 TEST 15 PASSED: Doc links/anchors, SVG XML, and zero personal/third-party hygiene verified
-TEST 16 PASSED: Auto-detect, data-plan generation, custom fallback, and honest modes verified
+TEST 16 PASSED: Auto-detect, data-plan generation, custom fallback, POSIX shim, and honest modes verified
 TEST 17 PASSED: Multi-tool artifacts stripped from release/ and untrusted source hooks isolated on /import & /study
 --- Executing Guaranteed Zero-Residue Cleanup ---
 Zero-residue verification confirmed: No test directories remain in projects/.
@@ -342,6 +354,7 @@ WORKFLOW TEST SUMMARY: 17 / 17 TESTS PASSED
 ```text
 Builder-OS/
 ├── AGENTS.md                       # Core Operating Rules 1-14 & slash-command registry
+├── .gitattributes                  # Deterministic LF line-ending rules across Windows/macOS/Linux
 ├── README.md                       # Overview, workflows, architecture & quick start
 ├── CHANGELOG.md                    # Release history (v1.0.0 – v2.0.0)
 ├── CONTRIBUTING.md                 # Contribution standards & self-test checklist
@@ -359,7 +372,7 @@ Builder-OS/
 │   ├── subagents/                  # 6 active role definitions
 │   ├── subagent-templates/         # 3 specialist role blueprints
 │   └── workflows/                  # /delete, /export, /help, /import, /status, /study
-├── scripts/                        # 16 zero-dependency PowerShell scripts & test suites
+├── scripts/                        # 16 PowerShell scripts + POSIX hook shim (invoke-hook.sh)
 ├── templates/standard-project/     # Clean project scaffold with 5 JSON registers
 └── projects/                       # Isolated per-initiative workspaces (.gitkeep tracked)
 ```
@@ -390,8 +403,8 @@ Enforced across all agents via [AGENTS.md](AGENTS.md):
 
 - **About Description:** `Zero-dependency, human-governed AI software engineering OS with PreToolUse hooks, SHA-256 spec locks, scoped approval tokens, and portable project memory.`
 - **Topics:** `ai-agents`, `spec-driven-development`, `tdd`, `governance`, `powershell`, `human-in-the-loop`, `developer-tools`, `agentic-workflows`
-- **Social Preview Image:** Upload [assets/builder-os-banner.png](assets/builder-os-banner.png) (`1280×640`, exact `2:1`) in **Settings → General → Social preview** (optional `1:1` avatar/org mark: [assets/builder-os-icon.png](assets/builder-os-icon.png), `500×500`).
-- **Contributions:** PRs preserving zero external dependencies, PowerShell 5.1+ compatibility, and `17 / 17` test hygiene are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/](.github).
+- **Social Preview Image:** Upload [assets/builder-os-banner.png](assets/builder-os-banner.png) (`1024×512`, exact `2:1`) in **Settings → General → Social preview** (optional `1:1` avatar/org mark: [assets/builder-os-icon.png](assets/builder-os-icon.png), `500×500`).
+- **Contributions:** PRs preserving zero external dependencies, cross-OS PowerShell (`PowerShell 5.1+` / `pwsh 7+`) compatibility, and `17 / 17` test hygiene are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md) and [.github/](.github).
 
 ---
 

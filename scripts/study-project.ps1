@@ -78,14 +78,14 @@ if ($Bootstrap) {
     Write-Host "BOOTSTRAPPING OS SKELETON: $trimmedName" -ForegroundColor Cyan
     Write-Host "==========================================================" -ForegroundColor Cyan
 
-    $templateDir = Join-Path $wsRoot "templates\standard-project"
+    $templateDir = Join-Path $wsRoot "templates/standard-project"
     if (-not (Test-Path $templateDir)) {
         Write-Error "Template directory not found: $templateDir"
         exit 1
     }
 
     # Ensure required governance directories exist
-    $govDirs = @("registers", "docs", "docs\drafts", "docs\adr", "docs\deltas", "audit", ".agents")
+    $govDirs = @("registers", "docs", "docs/drafts", "docs/adr", "docs/deltas", "audit", ".agents")
     foreach ($d in $govDirs) {
         $p = Join-Path $targetDir $d
         if (-not (Test-Path $p)) {
@@ -98,11 +98,11 @@ if ($Bootstrap) {
 
     # 1. Standard 5 Registers (Initialized cleanly without overwriting)
     $regFiles = @{
-        "registers\approval-register.json" = "[]`n"
-        "registers\decision-register.json" = "[]`n"
-        "registers\project-register.json"  = ($(@{ projectId = $trimmedName; stage = "SPECIFY"; status = "ACTIVE"; owner = "ProjectOwner" } | ConvertTo-Json -Depth 3) + "`n")
-        "registers\spec-register.json"     = "[]`n"
-        "registers\task-register.json"     = "[]`n"
+        "registers/approval-register.json" = "[]`n"
+        "registers/decision-register.json" = "[]`n"
+        "registers/project-register.json"  = ($(@{ projectId = $trimmedName; stage = "SPECIFY"; status = "ACTIVE"; owner = "ProjectOwner" } | ConvertTo-Json -Depth 3) + "`n")
+        "registers/spec-register.json"     = "[]`n"
+        "registers/task-register.json"     = "[]`n"
     }
 
     foreach ($rel in $regFiles.Keys) {
@@ -118,10 +118,10 @@ if ($Bootstrap) {
 
     # 2. Template Documents & Operating Rules (Non-Overwriting)
     $templateItems = @(
-        "docs\00-constitution.md",
-        "docs\adr\ADR-001-template.md",
-        "audit\audit-log.jsonl",
-        ".agents\rules.json",
+        "docs/00-constitution.md",
+        "docs/adr/ADR-001-template.md",
+        "audit/audit-log.jsonl",
+        ".agents/rules.json",
         "AGENTS.md",
         "README.md"
     )
@@ -254,7 +254,7 @@ if ($isNativeOs) {
             foreach ($entry in $specEntries) {
                 $specRel = $entry.specPath
                 $expectedHash = $entry.documentSha256
-                $fullSpec = Join-Path $targetDir $specRel
+                $fullSpec = Join-Path $targetDir ("$specRel".Replace('\', '/'))
 
                 if (Test-Path $fullSpec) {
                     $actualHash = & $hashScript -FilePath $fullSpec
@@ -382,7 +382,7 @@ foreach ($e in $commonEntries) {
 
 # Untrusted harness / hook config scan (never auto-executed or trusted in external repos)
 $untrustedHarnessArtifacts = @()
-$untrustedCandidates = @(".agents\hooks.json", ".claude\settings.json", ".codex\builder-os-bridge.json", ".openclaw", ".hermes", "CLAUDE.md")
+$untrustedCandidates = @(".agents/hooks.json", ".claude/settings.json", ".codex/builder-os-bridge.json", ".openclaw", ".hermes", "CLAUDE.md")
 foreach ($u in $untrustedCandidates) {
     if (Test-Path (Join-Path $targetDir $u)) {
         $untrustedHarnessArtifacts += $u

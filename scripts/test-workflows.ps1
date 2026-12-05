@@ -4,6 +4,8 @@
 # Guaranteed Zero-Residue Cleanup: Uses try / finally blocks to ensure no leftover artifacts.
 
 $wsRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "harness-lib.ps1")
+$psExe = Get-PowerShellExecutable
 $exportScript = Join-Path $PSScriptRoot "export-project.ps1"
 $importScript = Join-Path $PSScriptRoot "import-project.ps1"
 $deleteScript = Join-Path $PSScriptRoot "delete-project.ps1"
@@ -12,8 +14,8 @@ $statusScript = Join-Path $PSScriptRoot "status-project.ps1"
 $switchScript = Join-Path $PSScriptRoot "switch-project.ps1"
 $newProjectScript = Join-Path $PSScriptRoot "new-project.ps1"
 $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
-$auditLog = Join-Path $wsRoot "audit\audit-log.jsonl"
-$contextFile = Join-Path $wsRoot ".agents\active-context.json"
+$auditLog = Join-Path $wsRoot "audit/audit-log.jsonl"
+$contextFile = Join-Path $wsRoot ".agents/active-context.json"
 $originalContext = if (Test-Path $contextFile) { Get-Content $contextFile -Raw } else { $null }
 
 $passes = 0
@@ -50,11 +52,11 @@ $roundtripName     = "_test_wf_roundtrip"
 $dummyExtName      = "_test_wf_dummy_ext"
 $tamperProjectName = "_test_wf_tamper"
 
-$fixtureDir        = Join-Path $wsRoot "projects\$fixtureName"
-$dummyDir          = Join-Path $wsRoot "projects\$dummyName"
-$roundtripTarget   = Join-Path $wsRoot "projects\$roundtripName"
-$dummyExtDir       = Join-Path $wsRoot "projects\$dummyExtName"
-$tamperProjectDir  = Join-Path $wsRoot "projects\$tamperProjectName"
+$fixtureDir        = Join-Path (Join-Path $wsRoot "projects") $fixtureName
+$dummyDir          = Join-Path (Join-Path $wsRoot "projects") $dummyName
+$roundtripTarget   = Join-Path (Join-Path $wsRoot "projects") $roundtripName
+$dummyExtDir       = Join-Path (Join-Path $wsRoot "projects") $dummyExtName
+$tamperProjectDir  = Join-Path (Join-Path $wsRoot "projects") $tamperProjectName
 
 $trackedTempFolders = [System.Collections.Generic.List[string]]::new()
 
@@ -68,13 +70,13 @@ try {
 
     # Add mock package.json, source files, and unit tests
     Set-Content -Path (Join-Path $fixtureDir "package.json") -Value '{"name":"test-wf-fixture","version":"1.0.0"}'
-    Set-Content -Path (Join-Path $fixtureDir "src\app.js") -Value 'console.log("fixture app");'
-    Set-Content -Path (Join-Path $fixtureDir "tests\app.test.js") -Value 'console.log("fixture test");'
+    Set-Content -Path (Join-Path $fixtureDir "src/app.js") -Value 'console.log("fixture app");'
+    Set-Content -Path (Join-Path $fixtureDir "tests/app.test.js") -Value 'console.log("fixture test");'
 
     # Lock a standard specification in spec-register.json
-    $prdPath = Join-Path $fixtureDir "docs\01-prd.md"
+    $prdPath = Join-Path $fixtureDir "docs/01-prd.md"
     $prdHash = & $verifyHashScript -FilePath $prdPath
-    $specRegFile = Join-Path $fixtureDir "registers\spec-register.json"
+    $specRegFile = Join-Path $fixtureDir "registers/spec-register.json"
     $specReg = @(
         [PSCustomObject]@{
             specPath = "docs/01-prd.md"
@@ -89,7 +91,7 @@ try {
     Set-Content -Path $specRegFile -Value ($specReg | ConvertTo-Json -Depth 5)
 
     # Set project stage to RELEASE with completed task
-    $projRegFile = Join-Path $fixtureDir "registers\project-register.json"
+    $projRegFile = Join-Path $fixtureDir "registers/project-register.json"
     $projReg = [PSCustomObject]@{
         projectId = $fixtureName
         name = $fixtureName
@@ -101,7 +103,7 @@ try {
     }
     Set-Content -Path $projRegFile -Value ($projReg | ConvertTo-Json)
 
-    $taskRegFile = Join-Path $fixtureDir "registers\task-register.json"
+    $taskRegFile = Join-Path $fixtureDir "registers/task-register.json"
     $taskReg = @(
         [PSCustomObject]@{
             id = "TASK-001"
@@ -310,7 +312,7 @@ try {
         $importedCreated = Test-Path $roundtripTarget
         $hasSyncedAgents = Test-Path (Join-Path $roundtripTarget ".agents")
         $hasSyncedAgentsMd = Test-Path (Join-Path $roundtripTarget "AGENTS.md")
-        $hasRegisters = Test-Path (Join-Path $roundtripTarget "registers\task-register.json")
+        $hasRegisters = Test-Path (Join-Path $roundtripTarget "registers/task-register.json")
 
         # Clean deletion of test import
         & $deleteScript -Name $roundtripName -Force | Out-Null
@@ -355,7 +357,7 @@ try {
         # 1. Create bare external project
         New-Item -ItemType Directory -Path (Join-Path $dummyExtDir "src") -Force | Out-Null
         $originalCode = "console.log('unique legacy application logic');"
-        Set-Content -Path (Join-Path $dummyExtDir "src\app.js") -Value $originalCode
+        Set-Content -Path (Join-Path $dummyExtDir "src/app.js") -Value $originalCode
         Set-Content -Path (Join-Path $dummyExtDir "package.json") -Value '{"name":"dummy-ext","version":"1.0.0"}'
 
         # 2. Verify Gate 0 Enforcement
@@ -363,35 +365,35 @@ try {
         $gateEnforced = ($studyExtJson.Classification -eq "EXTERNAL_OR_INCOMPLETE" -and $studyExtJson.GateStatus -eq "STUDY_PERMISSION_REQUIRED")
 
         # 3. Verify Template has all 5 required registers
-        $templateDir = Join-Path $wsRoot "templates\standard-project"
-        $templateHasAllRegs = (Test-Path (Join-Path $templateDir "registers\spec-register.json")) -and
-                              (Test-Path (Join-Path $templateDir "registers\project-register.json")) -and
-                              (Test-Path (Join-Path $templateDir "registers\task-register.json")) -and
-                              (Test-Path (Join-Path $templateDir "registers\approval-register.json")) -and
-                              (Test-Path (Join-Path $templateDir "registers\decision-register.json"))
+        $templateDir = Join-Path $wsRoot "templates/standard-project"
+        $templateHasAllRegs = (Test-Path (Join-Path $templateDir "registers/spec-register.json")) -and
+                              (Test-Path (Join-Path $templateDir "registers/project-register.json")) -and
+                              (Test-Path (Join-Path $templateDir "registers/task-register.json")) -and
+                              (Test-Path (Join-Path $templateDir "registers/approval-register.json")) -and
+                              (Test-Path (Join-Path $templateDir "registers/decision-register.json"))
 
         # 4. Execute Bootstrap
         & $studyScript -Name $dummyExtName -Bootstrap | Out-Null
 
         # 5. Verify Bootstrapped Governance Assets
-        $hasAll5Registers = (Test-Path (Join-Path $dummyExtDir "registers\spec-register.json")) -and
-                            (Test-Path (Join-Path $dummyExtDir "registers\project-register.json")) -and
-                            (Test-Path (Join-Path $dummyExtDir "registers\task-register.json")) -and
-                            (Test-Path (Join-Path $dummyExtDir "registers\approval-register.json")) -and
-                            (Test-Path (Join-Path $dummyExtDir "registers\decision-register.json"))
+        $hasAll5Registers = (Test-Path (Join-Path $dummyExtDir "registers/spec-register.json")) -and
+                            (Test-Path (Join-Path $dummyExtDir "registers/project-register.json")) -and
+                            (Test-Path (Join-Path $dummyExtDir "registers/task-register.json")) -and
+                            (Test-Path (Join-Path $dummyExtDir "registers/approval-register.json")) -and
+                            (Test-Path (Join-Path $dummyExtDir "registers/decision-register.json"))
 
-        $hasDocsScaffolding = (Test-Path (Join-Path $dummyExtDir "docs\drafts")) -and
-                              (Test-Path (Join-Path $dummyExtDir "docs\adr")) -and
-                              (Test-Path (Join-Path $dummyExtDir "docs\deltas")) -and
-                              (Test-Path (Join-Path $dummyExtDir "docs\00-constitution.md"))
+        $hasDocsScaffolding = (Test-Path (Join-Path $dummyExtDir "docs/drafts")) -and
+                              (Test-Path (Join-Path $dummyExtDir "docs/adr")) -and
+                              (Test-Path (Join-Path $dummyExtDir "docs/deltas")) -and
+                              (Test-Path (Join-Path $dummyExtDir "docs/00-constitution.md"))
 
-        $hasAuditAndAgents = (Test-Path (Join-Path $dummyExtDir "audit\audit-log.jsonl")) -and
-                             (Test-Path (Join-Path $dummyExtDir ".agents\rules.json")) -and
+        $hasAuditAndAgents = (Test-Path (Join-Path $dummyExtDir "audit/audit-log.jsonl")) -and
+                             (Test-Path (Join-Path $dummyExtDir ".agents/rules.json")) -and
                              (Test-Path (Join-Path $dummyExtDir "AGENTS.md")) -and
                              (Test-Path (Join-Path $dummyExtDir "README.md"))
 
         # 6. Verify Existing Source Code was NOT Overwritten
-        $currentCode = Get-Content (Join-Path $dummyExtDir "src\app.js") -Raw
+        $currentCode = Get-Content (Join-Path $dummyExtDir "src/app.js") -Raw
         $codePreserved = ($currentCode.Trim() -eq $originalCode.Trim())
 
         # 7. Clean up dummy folder
@@ -423,14 +425,14 @@ try {
         $exportedCopy = Join-Path $tempTamperBase $fixtureName
 
         # 2. Tamper with approved specification inside exported copy
-        $tamperedSpec = Join-Path $exportedCopy "$fixtureName\docs\01-prd.md"
+        $tamperedSpec = Join-Path (Join-Path $exportedCopy $fixtureName) "docs/01-prd.md"
         if (-not (Test-Path $tamperedSpec)) {
-            $tamperedSpec = Join-Path $exportedCopy "docs\01-prd.md"
+            $tamperedSpec = Join-Path $exportedCopy "docs/01-prd.md"
         }
         Set-Content -Path $tamperedSpec -Value "# Tampered Specification Content - Hash should mismatch"
 
         # 3. Run import via child powershell process to capture merged host output
-        $importOutput = & powershell.exe -NoProfile -File $importScript -Source $exportedCopy -ProjectName $tamperProjectName -Force 2>&1
+        $importOutput = & $psExe -NoProfile -File $importScript -Source $exportedCopy -ProjectName $tamperProjectName -Force 2>&1
         $driftFlagged = ("$importOutput" -match "\[DRIFT\]")
 
         # Also verify audit log recorded specDrift = true
@@ -467,11 +469,11 @@ try {
         $exportedSource = Join-Path $tempOverBase $fixtureName
 
         # Record timestamp of existing fixture project register
-        $existingReg = Join-Path $fixtureDir "registers\project-register.json"
+        $existingReg = Join-Path $fixtureDir "registers/project-register.json"
         $beforeMtime = (Get-Item $existingReg).LastWriteTimeUtc
 
         # Attempt import targeting existing project with 'NO' confirmation piped via child process
-        $abortOutput = Write-Output "NO" | & powershell.exe -NoProfile -File $importScript -Source $exportedSource -ProjectName $fixtureName 2>&1
+        $abortOutput = Write-Output "NO" | & $psExe -NoProfile -File $importScript -Source $exportedSource -ProjectName $fixtureName 2>&1
         $afterMtime = (Get-Item $existingReg).LastWriteTimeUtc
 
         $abortedCleanly = ("$abortOutput" -match "Import aborted by user")
@@ -576,7 +578,7 @@ try {
         $isDistributionRepo = Test-Path -LiteralPath (Join-Path $wsRoot "LICENSE")
         $releaseOnlyTargets = @("LICENSE", "CONTRIBUTING.md", "CHANGELOG.md", ".github")
 
-        foreach ($relDoc in @("README.md", "docs\ARCHITECTURE.md")) {
+        foreach ($relDoc in @("README.md", "docs/ARCHITECTURE.md")) {
             $docPath = Join-Path $wsRoot $relDoc
             if (-not (Test-Path -LiteralPath $docPath)) { continue }
 
@@ -598,7 +600,7 @@ try {
                     if ($headings -notcontains $tgt.Substring(1)) { $sanityFailures.Add("$relDoc broken anchor $tgt") }
                 } else {
                     if (-not $isDistributionRepo -and ($releaseOnlyTargets -contains $tgt)) { continue }
-                    $cleanPath = ($tgt -split '#')[0].Replace('/', '\')
+                    $cleanPath = ($tgt -split '#')[0].Replace('\', '/')
                     if (-not (Test-Path -LiteralPath (Join-Path $docDir $cleanPath))) { $sanityFailures.Add("$relDoc missing path $tgt") }
                 }
             }
@@ -611,7 +613,7 @@ try {
                     if ($headings -notcontains $tgt.Substring(1)) { $sanityFailures.Add("$relDoc broken anchor $tgt") }
                 } else {
                     if (-not $isDistributionRepo -and ($releaseOnlyTargets -contains $tgt)) { continue }
-                    $cleanPath = ($tgt -split '#')[0].Replace('/', '\')
+                    $cleanPath = ($tgt -split '#')[0].Replace('\', '/')
                     if (-not (Test-Path -LiteralPath (Join-Path $docDir $cleanPath))) { $sanityFailures.Add("$relDoc missing path $tgt") }
                 }
             }
@@ -630,8 +632,8 @@ try {
 
         $forbiddenPattern = ('C:\\Use' + 'rs\\|babu' + 'j|getme' + '1199|super' + 'power|ob' + 'ra|anthr' + 'opic|cur' + 'sor|wind' + 'surf|copi' + 'lot')
         $scanFiles = @(Get-ChildItem -LiteralPath $wsRoot -Recurse -File -Force | Where-Object {
-            $relItem = $_.FullName.Replace($wsRoot + '\', '')
-            ($relItem -notmatch '^(\.git|projects|audit)\\') -and ($relItem -notmatch '(^|\\)\.git(\\|$)') -and ($_.Extension -notmatch '\.(jpg|png)$')
+            $relItem = $_.FullName.Replace($wsRoot, '').TrimStart('\', '/').Replace('\', '/')
+            ($relItem -notmatch '^(\.git|projects|audit)/') -and ($relItem -notmatch '(^|/)\.git(/|$)') -and ($_.Extension -notmatch '\.(jpg|png)$')
         })
         foreach ($sf in $scanFiles) {
             $hit = Select-String -LiteralPath $sf.FullName -Pattern $forbiddenPattern -CaseSensitive:$false
@@ -662,33 +664,41 @@ try {
             New-Item -ItemType Directory -Path (Join-Path $tmpSetupWs $mk) -Force | Out-Null
         }
 
-        $autoRaw = & powershell -NoProfile -ExecutionPolicy Bypass -File $setupScript -TargetDir $tmpSetupWs -Tool "auto" -SkipCliLookup -Json
+        $autoRaw = & $psExe -NoProfile -File $setupScript -TargetDir $tmpSetupWs -Tool "auto" -SkipCliLookup -Json
         $autoObj = $autoRaw | ConvertFrom-Json
         $detectedIds = @($autoObj.detectedHarnesses | ForEach-Object { $_.id })
 
         $hasClaudeMd     = Test-Path (Join-Path $tmpSetupWs "CLAUDE.md")
-        $hasClaudeHooks  = Test-Path (Join-Path $tmpSetupWs ".claude\settings.json")
-        $hasClaudeCmd    = Test-Path (Join-Path $tmpSetupWs ".claude\commands\builder-os.md")
-        $hasCodexBridge  = Test-Path (Join-Path $tmpSetupWs ".codex\builder-os-bridge.json")
-        $hasOpenclawRule = Test-Path (Join-Path $tmpSetupWs ".openclaw\BUILDER_OS_RULES.md")
-        $hasHermesRule   = Test-Path (Join-Path $tmpSetupWs ".hermes\BUILDER_OS_RULES.md")
+        $hasClaudeHooks  = Test-Path (Join-Path $tmpSetupWs ".claude/settings.json")
+        $hasClaudeCmd    = Test-Path (Join-Path $tmpSetupWs ".claude/commands/builder-os.md")
+        $hasCodexBridge  = Test-Path (Join-Path $tmpSetupWs ".codex/builder-os-bridge.json")
+        $hasOpenclawRule = Test-Path (Join-Path $tmpSetupWs ".openclaw/BUILDER_OS_RULES.md")
+        $hasHermesRule   = Test-Path (Join-Path $tmpSetupWs ".hermes/BUILDER_OS_RULES.md")
 
-        $claudeSettings = Get-Content (Join-Path $tmpSetupWs ".claude\settings.json") -Raw | ConvertFrom-Json
-        $codexBridge    = Get-Content (Join-Path $tmpSetupWs ".codex\builder-os-bridge.json") -Raw | ConvertFrom-Json
-        $openclawText   = Get-Content (Join-Path $tmpSetupWs ".openclaw\BUILDER_OS_RULES.md") -Raw
+        $claudeSettings = Get-Content (Join-Path $tmpSetupWs ".claude/settings.json") -Raw | ConvertFrom-Json
+        $codexBridge    = Get-Content (Join-Path $tmpSetupWs ".codex/builder-os-bridge.json") -Raw | ConvertFrom-Json
+        $openclawText   = Get-Content (Join-Path $tmpSetupWs ".openclaw/BUILDER_OS_RULES.md") -Raw
 
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $setupScript -TargetDir $tmpSetupWs -Tool "custom" -CustomName "future-agent" -SkipCliLookup -Json | Out-Null
-        $hasCustomRule  = Test-Path (Join-Path $tmpSetupWs ".future-agent\BUILDER_OS_RULES.md")
+        & $psExe -NoProfile -File $setupScript -TargetDir $tmpSetupWs -Tool "custom" -CustomName "future-agent" -SkipCliLookup -Json | Out-Null
+        $hasCustomRule  = Test-Path (Join-Path $tmpSetupWs ".future-agent/BUILDER_OS_RULES.md")
+
+        # Verify POSIX hook command generation explicitly (-TargetOS posix)
+        $tmpPosixWs = Join-Path ([System.IO.Path]::GetTempPath()) ("harness-posix-" + [System.Guid]::NewGuid().ToString().Substring(0,8))
+        $trackedTempFolders.Add($tmpPosixWs)
+        & $psExe -NoProfile -File $setupScript -TargetDir $tmpPosixWs -Tool "claude-code" -TargetOS "posix" -SkipCliLookup -Json | Out-Null
+        $posixSettings = Get-Content (Join-Path $tmpPosixWs ".claude/settings.json") -Raw | ConvertFrom-Json
+        $posixCmdOk = ($posixSettings.hooks.PreToolUse[0].hooks[0].command -match 'scripts/invoke-hook\.sh" verify-approval\.ps1$') -and
+                      ($posixSettings.hooks.PreToolUse[0].hooks[0].command -notmatch 'powershell\.exe')
 
         if (($detectedIds -contains "claude-code") -and ($detectedIds -contains "codex") -and
             ($detectedIds -contains "openclaw") -and ($detectedIds -contains "hermes") -and
             $hasClaudeMd -and $hasClaudeHooks -and $hasClaudeCmd -and $hasCodexBridge -and $hasOpenclawRule -and $hasHermesRule -and $hasCustomRule -and
             $claudeSettings.hooks.PreToolUse -and $claudeSettings.hooks.PostToolUse -and
-            ($codexBridge.preToolBlocking -eq $false) -and ($openclawText -match "rule-only")) {
-            Write-Host "TEST 16 PASSED: Auto-detect, data-plan generation, custom fallback, and honest modes verified" -ForegroundColor Green
+            ($codexBridge.preToolBlocking -eq $false) -and ($openclawText -match "rule-only") -and $posixCmdOk) {
+            Write-Host "TEST 16 PASSED: Auto-detect, data-plan generation, custom fallback, POSIX shim, and honest modes verified" -ForegroundColor Green
             $passes++
         } else {
-            Write-Host "TEST 16 FAILED: Missing expected detection or generated setup artifacts" -ForegroundColor Red
+            Write-Host "TEST 16 FAILED: Missing expected detection, POSIX command ($posixCmdOk), or generated setup artifacts" -ForegroundColor Red
         }
     } catch {
         Write-Host "TEST 16 FAILED: $($_.Exception.Message)" -ForegroundColor Red
@@ -699,19 +709,19 @@ try {
     # -------------------------------------------------------------
     Write-Host "`n=== TEST 17: Multi-Tool Export Cleanliness, Import Guard & /study Hook Warning ===" -ForegroundColor Yellow
     $untrustedProjName = "_test_wf_untrusted"
-    $untrustedProjDir = Join-Path $wsRoot "projects\$untrustedProjName"
+    $untrustedProjDir = Join-Path (Join-Path $wsRoot "projects") $untrustedProjName
     try {
         # Inject harness files into fixture project, export cleanly, then clean fixture
         Set-Content -Path (Join-Path $fixtureDir "CLAUDE.md") -Value "# injected claude rules" -Encoding UTF8
         New-Item -ItemType Directory -Path (Join-Path $fixtureDir ".claude") -Force | Out-Null
-        Set-Content -Path (Join-Path $fixtureDir ".claude\settings.json") -Value "{`"hooks`":{}}" -Encoding UTF8
+        Set-Content -Path (Join-Path $fixtureDir ".claude/settings.json") -Value "{`"hooks`":{}}" -Encoding UTF8
         New-Item -ItemType Directory -Path (Join-Path $fixtureDir ".codex") -Force | Out-Null
-        Set-Content -Path (Join-Path $fixtureDir ".codex\builder-os-bridge.json") -Value "{}" -Encoding UTF8
+        Set-Content -Path (Join-Path $fixtureDir ".codex/builder-os-bridge.json") -Value "{}" -Encoding UTF8
 
         $multiExportBase = Join-Path ([System.IO.Path]::GetTempPath()) ("export-multi-" + [System.Guid]::NewGuid().ToString().Substring(0,8))
         $trackedTempFolders.Add($multiExportBase)
         & $exportScript -Name $fixtureName -Destination $multiExportBase -Force | Out-Null
-        $multiRelease = Join-Path $multiExportBase "$fixtureName\release"
+        $multiRelease = Join-Path (Join-Path $multiExportBase $fixtureName) "release"
 
         $leakedToRelease = $false
         foreach ($bad in @("CLAUDE.md", ".claude", ".codex", ".openclaw", ".hermes", ".agents", "AGENTS.md")) {
@@ -726,9 +736,9 @@ try {
 
         # Check /study untrusted external hook warning
         New-Item -ItemType Directory -Path (Join-Path $dummyExtDir ".claude") -Force | Out-Null
-        Set-Content -Path (Join-Path $dummyExtDir ".claude\settings.json") -Value "{`"hooks`":{}}" -Encoding UTF8
+        Set-Content -Path (Join-Path $dummyExtDir ".claude/settings.json") -Value "{`"hooks`":{}}" -Encoding UTF8
         $studyWarnJson = & $studyScript -Name "_test_wf_dummy_ext" -Json | ConvertFrom-Json
-        $hasHookWarn = ($studyWarnJson.UntrustedHooks -contains ".claude\settings.json") -and
+        $hasHookWarn = ($studyWarnJson.UntrustedHooks -contains ".claude/settings.json") -and
                        (($studyWarnJson.IdentifiedRisks -join " ") -match "\[UNTRUSTED_HOOKS_IGNORED\]")
 
         Remove-DirectorySafely $untrustedProjDir

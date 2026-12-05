@@ -15,6 +15,8 @@ All notable changes to **Builder OS** are documented in this file.
   - Fails closed (`ask`) on unmapped/unknown tools, empty/malformed payloads, corrupted `harness-plan.json`, out-of-workspace writes, and control-plane edits (`.agents/`, `.claude/`, `.codex/`, `.openclaw/`, `.hermes/`, `scripts/`, `registers/`, `AGENTS.md`, `CLAUDE.md`).
 - **Untrusted Harness Isolation (`/export`, `/import`, `/study`, `/status`):**
   - `export-project.ps1` strips all generated harness files from `release/` deliverables; `import-project.ps1` strips and logs untrusted source hook/harness configs instead of copying them; `study-project.ps1` warns `[UNTRUSTED_HOOKS_IGNORED]` on external hook files without executing them; `status-project.ps1` reports active harness & mode.
+- **Cross-OS Support (`Windows`, `macOS`, `Linux`):**
+  - Added POSIX hook launcher (`scripts/invoke-hook.sh`, `#!/bin/sh`, strict `LF`, fail-closed `ask` JSON if `pwsh` is missing), shared `Get-PowerShellExecutable` resolver (`pwsh` preferred, `powershell.exe` fallback), cross-OS `.agents/hooks.json` + `.claude/settings.json` invocation, forward-slash path normalization across scripts and imported registers, POSIX Gate 4 destructive command guards (`rm -rf`, `mkfs.`, `dd`, `chmod -R 777 /`), and `.gitattributes` LF rules.
 
 ## [1.0.0] - 2026-12-02
 

@@ -22,6 +22,20 @@ function Get-DefaultExportExclusions {
     )
 }
 
+function Get-PowerShellExecutable {
+    <#
+    .SYNOPSIS
+    Resolves pwsh (PowerShell 7+ on macOS/Linux/Windows) when available, falling back to powershell.exe on Windows.
+    #>
+    $pwsh = Get-Command "pwsh" -ErrorAction SilentlyContinue
+    if ($pwsh) { return $pwsh.Source }
+    $winPs = Get-Command "powershell.exe" -ErrorAction SilentlyContinue
+    if ($winPs) { return $winPs.Source }
+    $ps = Get-Command "powershell" -ErrorAction SilentlyContinue
+    if ($ps) { return $ps.Source }
+    return "pwsh"
+}
+
 function Get-HarnessPlan {
     <#
     .SYNOPSIS
@@ -29,7 +43,7 @@ function Get-HarnessPlan {
     #>
     param([string]$WsRoot)
     if ([string]::IsNullOrWhiteSpace($WsRoot)) { return $null }
-    $planPath = Join-Path $WsRoot ".agents\harness-plan.json"
+    $planPath = Join-Path $WsRoot ".agents/harness-plan.json"
     if (-not (Test-Path -LiteralPath $planPath)) { return $null }
     try {
         return (Get-Content -LiteralPath $planPath -Raw -Encoding UTF8 | ConvertFrom-Json)

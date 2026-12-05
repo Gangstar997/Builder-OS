@@ -19,7 +19,7 @@ if ([string]::IsNullOrWhiteSpace($Name)) {
     }
 
     # Priority 1: Check active-context.json
-    $contextFile = Join-Path $wsRoot ".agents\active-context.json"
+    $contextFile = Join-Path $wsRoot ".agents/active-context.json"
     $activeProj = $null
     if (Test-Path $contextFile) {
         try {
@@ -174,7 +174,7 @@ if (Test-Path $packageJsonPath) {
 }
 
 $lifecycleStage = "ACTIVE"
-$projectRegisterPath = Join-Path $sourceDir "registers\project-register.json"
+$projectRegisterPath = Join-Path $sourceDir "registers/project-register.json"
 if (Test-Path $projectRegisterPath) {
     try {
         $projReg = Get-Content -Path $projectRegisterPath -Raw | ConvertFrom-Json
@@ -184,7 +184,7 @@ if (Test-Path $projectRegisterPath) {
 
 $tasksCompletedCount = 0
 $totalTasksCount = 0
-$taskRegisterPath = Join-Path $sourceDir "registers\task-register.json"
+$taskRegisterPath = Join-Path $sourceDir "registers/task-register.json"
 if (Test-Path $taskRegisterPath) {
     try {
         $taskEntries = Get-Content -Path $taskRegisterPath -Raw | ConvertFrom-Json
@@ -195,7 +195,7 @@ if (Test-Path $taskRegisterPath) {
 }
 
 $lockedSpecHashes = [PSCustomObject]@{}
-$specRegisterPath = Join-Path $sourceDir "registers\spec-register.json"
+$specRegisterPath = Join-Path $sourceDir "registers/spec-register.json"
 if (Test-Path $specRegisterPath) {
     try {
         $specEntries = Get-Content -Path $specRegisterPath -Raw | ConvertFrom-Json

@@ -12,7 +12,7 @@ $wsRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "harness-lib.ps1")
 $projectsDir = [System.IO.Path]::GetFullPath((Join-Path $wsRoot "projects"))
 $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
-$contextFile = Join-Path $wsRoot ".agents\active-context.json"
+$contextFile = Join-Path $wsRoot ".agents/active-context.json"
 $harnessPlan = Get-HarnessPlan -WsRoot $wsRoot
 $activeHarnessId = if ($harnessPlan -and $harnessPlan.activeHarness) { "$($harnessPlan.activeHarness)" } else { "antigravity" }
 $activeHarnessMode = if ($harnessPlan -and $harnessPlan.harnesses -and ($harnessPlan.harnesses.PSObject.Properties.Name -contains $activeHarnessId)) {
@@ -59,9 +59,9 @@ if ($All) {
     foreach ($dir in $allDirs) {
         $pName = $dir.Name
         $isActive = ($pName -eq $activeProj)
-        $projRegPath = Join-Path $dir.FullName "registers\project-register.json"
-        $specRegPath = Join-Path $dir.FullName "registers\spec-register.json"
-        $taskRegPath = Join-Path $dir.FullName "registers\task-register.json"
+        $projRegPath = Join-Path $dir.FullName "registers/project-register.json"
+        $specRegPath = Join-Path $dir.FullName "registers/spec-register.json"
+        $taskRegPath = Join-Path $dir.FullName "registers/task-register.json"
 
         $stage = "UNKNOWN"
         $version = "1.0.0"
@@ -92,7 +92,7 @@ if ($All) {
                 if (-not ($sReg -is [System.Collections.IEnumerable])) { $sReg = @($sReg) }
                 foreach ($entry in $sReg) {
                     if ($entry.specPath -and $entry.documentSha256) {
-                        $fullPath = Join-Path $dir.FullName $entry.specPath
+                        $fullPath = Join-Path $dir.FullName ("$($entry.specPath)".Replace('\', '/'))
                         if (Test-Path $fullPath) {
                             $actualHash = & $verifyHashScript -FilePath $fullPath
                             if ($actualHash -ne $entry.documentSha256) { $hasDrift = $true }
@@ -178,11 +178,11 @@ if (-not (Test-Path $projectDir)) {
 }
 
 # Read Registers
-$projRegPath     = Join-Path $projectDir "registers\project-register.json"
-$specRegPath     = Join-Path $projectDir "registers\spec-register.json"
-$taskRegPath     = Join-Path $projectDir "registers\task-register.json"
-$approvalRegPath = Join-Path $projectDir "registers\approval-register.json"
-$decisionRegPath = Join-Path $projectDir "registers\decision-register.json"
+$projRegPath     = Join-Path $projectDir "registers/project-register.json"
+$specRegPath     = Join-Path $projectDir "registers/spec-register.json"
+$taskRegPath     = Join-Path $projectDir "registers/task-register.json"
+$approvalRegPath = Join-Path $projectDir "registers/approval-register.json"
+$decisionRegPath = Join-Path $projectDir "registers/decision-register.json"
 
 $projReg = if (Test-Path $projRegPath) { try { Get-Content $projRegPath -Raw | ConvertFrom-Json } catch { $null } } else { $null }
 $specReg = if (Test-Path $specRegPath) { try { Get-Content $specRegPath -Raw | ConvertFrom-Json } catch { @() } } else { @() }
@@ -203,7 +203,7 @@ $archLocked = $false
 
 foreach ($entry in $specReg) {
     if ($entry.specPath) {
-        $fullPath = Join-Path $projectDir $entry.specPath
+        $fullPath = Join-Path $projectDir ("$($entry.specPath)".Replace('\', '/'))
         $statusStr = "UNKNOWN"
         $actualSha = "N/A"
 
@@ -236,8 +236,8 @@ foreach ($entry in $specReg) {
 }
 
 # Check un-registered spec drafts
-$prdFile = Join-Path $projectDir "docs\01-prd.md"
-$archFile = Join-Path $projectDir "docs\02-architecture.md"
+$prdFile = Join-Path $projectDir "docs/01-prd.md"
+$archFile = Join-Path $projectDir "docs/02-architecture.md"
 if ((Test-Path $prdFile) -and (-not ($specReg | Where-Object { $_.specPath -match "01-prd" }))) {
     $specReport.Add([PSCustomObject]@{
         SpecFile     = "docs/01-prd.md"

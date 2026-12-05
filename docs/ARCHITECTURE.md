@@ -1,7 +1,7 @@
 # Builder OS — Technical Architecture & Hook Reference
 
 **Author:** Babu Singh  
-**Runtime:** Windows PowerShell 5.1+ / .NET (`System.Security.Cryptography.SHA256`) + Git  
+**Runtime:** Cross-Platform PowerShell (`pwsh` 7+ on macOS/Linux/Windows, or Windows PowerShell 5.1+) / .NET (`System.Security.Cryptography.SHA256`) + Git + POSIX Hook Shim (`scripts/invoke-hook.sh`)  
 **External Dependencies:** Zero
 
 ---
@@ -23,9 +23,10 @@ Builder OS enforces deterministic governance around AI coding agents using `.age
          │ run_command                 │ write_file / edit_file
          ▼                             ▼
   Gate 4 Pattern Check         Path Classification (Normalized /)
-   ├─ git push / npm publish    ├─ /docs/drafts/, /docs/*.md,
-   ├─ rmdir /s / Remove-Item       /templates/, /.agents/, /tests/
-   ├─ drop database / table        └─> ALLOW
+   ├─ git push / npm publish    ├─ /docs/drafts/, /docs/*.md, /templates/, /tests/ -> ALLOW
+   ├─ rm -rf / mkfs. / dd       ├─ Protected (.agents/, .claude/, .codex/,
+   ├─ rmdir /s / Remove-Item       scripts/, registers/, AGENTS.md, CLAUDE.md, outside wsRoot) -> ASK
+   ├─ drop database / table     ├─ Unmapped / unknown mutating tool -> ASK (Fail Closed)
    ├─ format <drive>: / net user
    └─> force_ask (else allow)   └─ /projects/<name>/src/
                                    │
@@ -159,3 +160,6 @@ Builder OS separates core governance policy (`scripts/verify-approval.ps1`, `scr
   - `rule-only` (`openclaw`, `hermes`, `custom`): advisory instruction rules + explicit CLI governance scripts; generated files clearly declare no native `PreToolUse` hook blocking.
 - **Canonical Bridge & Fail-Closed Hardening:** `scripts/verify-approval.ps1` normalizes incoming payloads (Antigravity `toolCall`, Claude Code `tool_name`/`tool_input` including `MultiEdit`, or canonical bridge JSON), checks **every** target path, blocks silent agent writes to OS control-plane paths (`.agents/`, `.claude/`, `.codex/`, `.openclaw/`, `.hermes/`, `scripts/`, `registers/`, `AGENTS.md`, `CLAUDE.md`) and out-of-workspace targets (`ask`), and fails closed (`ask`) on unknown/unmapped tools or corrupted `harness-plan.json`.
 - **On-Demand Setup & Untrusted Isolation:** `scripts/setup-harness.ps1` runs `-DetectOnly` or generates tool setup artifacts directly from `.agents/harness-plan.json`. `export-project.ps1` strips all harness setup files from `release/`, `import-project.ps1` strips untrusted source hooks instead of executing or trusting them, and `study-project.ps1` flags external hook files as `[UNTRUSTED_HOOKS_IGNORED]`.
+- **Cross-OS Compatibility (`Windows`, `macOS`, `Linux`):**
+  - `scripts/invoke-hook.sh` (`#!/bin/sh`, strict `LF`, executable) resolves `pwsh` first with Windows `powershell.exe` fallback, emitting clean fail-closed `ask` JSON if no PowerShell runtime is installed; `.agents/hooks.json` and generated `.claude/settings.json` invoke hooks without hardcoded Windows-only `\` or missing-`pwsh` silent failures.
+  - All core `.ps1` scripts normalize incoming Windows/POSIX paths (`specPath`, `allowedFiles`, `Join-Path` segments with `/`), enforce OS-aware file matching (`OrdinalIgnoreCase` on Windows, `Ordinal` on POSIX), guard POSIX destructive commands (`rm -rf`, `mkfs.`, `dd if=...of=/dev/`, `chmod -R 777 /`) at Gate 4, and lock `LF` endings via `.gitattributes`.

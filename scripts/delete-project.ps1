@@ -132,7 +132,7 @@ try {
 }
 
 # 9. Clear active context if deleted project was active
-$contextFile = Join-Path $wsRoot ".agents\active-context.json"
+$contextFile = Join-Path $wsRoot ".agents/active-context.json"
 if (Test-Path $contextFile) {
     try {
         $ctx = Get-Content -Path $contextFile -Raw | ConvertFrom-Json

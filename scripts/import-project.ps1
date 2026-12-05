@@ -161,8 +161,8 @@ foreach ($item in $osItems) {
 }
 
 # 6. Sync Fresh Organization OS Rules & Hooks
-$osTemplateAgents = Join-Path $wsRoot "templates\standard-project\.agents"
-$osTemplateAgentsMd = Join-Path $wsRoot "templates\standard-project\AGENTS.md"
+$osTemplateAgents = Join-Path $wsRoot "templates/standard-project/.agents"
+$osTemplateAgentsMd = Join-Path $wsRoot "templates/standard-project/AGENTS.md"
 $destAgents = Join-Path $targetProjectDir ".agents"
 $destAgentsMd = Join-Path $targetProjectDir "AGENTS.md"
 
@@ -187,7 +187,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 
 # 8. Cryptographic Specification Integrity Verification
 $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
-$specRegisterPath = Join-Path $targetProjectDir "registers\spec-register.json"
+$specRegisterPath = Join-Path $targetProjectDir "registers/spec-register.json"
 $specCheckResults = @()
 $specDriftDetected = $false
 
@@ -197,7 +197,8 @@ if (Test-Path $specRegisterPath) {
         if (-not ($specEntries -is [System.Collections.IEnumerable])) { $specEntries = @($specEntries) }
 
         foreach ($entry in $specEntries) {
-            $specFilePath = Join-Path $targetProjectDir $entry.specPath
+            $normSpecRel = "$($entry.specPath)".Replace('\', '/')
+            $specFilePath = Join-Path $targetProjectDir $normSpecRel
             if (Test-Path $specFilePath) {
                 $actualHash = & $verifyHashScript -FilePath $specFilePath
                 $isMatch = ($actualHash -eq $entry.documentSha256)
@@ -232,7 +233,7 @@ if (Test-Path $packageJsonPath) {
 }
 
 $lifecycleStage = "ACTIVE"
-$projectRegisterPath = Join-Path $targetProjectDir "registers\project-register.json"
+$projectRegisterPath = Join-Path $targetProjectDir "registers/project-register.json"
 if (Test-Path $projectRegisterPath) {
     try {
         $projReg = Get-Content -Path $projectRegisterPath -Raw | ConvertFrom-Json
@@ -242,7 +243,7 @@ if (Test-Path $projectRegisterPath) {
 
 $tasksCompletedCount = 0
 $totalTasksCount = 0
-$taskRegisterPath = Join-Path $targetProjectDir "registers\task-register.json"
+$taskRegisterPath = Join-Path $targetProjectDir "registers/task-register.json"
 if (Test-Path $taskRegisterPath) {
     try {
         $taskEntries = Get-Content -Path $taskRegisterPath -Raw | ConvertFrom-Json

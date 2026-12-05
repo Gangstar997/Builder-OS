@@ -10,14 +10,15 @@ param(
 )
 
 $wsRoot = Split-Path -Parent $PSScriptRoot
-$projectDir = Join-Path $wsRoot "projects\$Project"
+$projectDir = Join-Path (Join-Path $wsRoot "projects") $Project
 
 if (-not (Test-Path $projectDir)) {
     Write-Error "Project directory not found: $projectDir"
     exit 1
 }
 
-$resolvedSpec = Join-Path $projectDir $SpecFile
+$normSpecArg = "$SpecFile".Replace('\', '/')
+$resolvedSpec = Join-Path $projectDir $normSpecArg
 if (-not (Test-Path $resolvedSpec)) {
     # Fallback to direct path
     if (Test-Path $SpecFile) {
@@ -64,7 +65,7 @@ $token = [PSCustomObject]@{
 }
 
 foreach ($oldTok in $existing) {
-    if ($oldTok.status -eq "ACTIVE" -and $oldTok.specPath -eq $SpecFile -and $oldTok.documentSha256 -ne $specHash) {
+    if ($oldTok.status -eq "ACTIVE" -and ("$($oldTok.specPath)".Replace('\', '/') -eq $normSpecArg) -and $oldTok.documentSha256 -ne $specHash) {
         $oldTok.status = "SUPERSEDED"
     }
 }

@@ -8,7 +8,7 @@ param(
 )
 
 $wsRoot = Split-Path -Parent $PSScriptRoot
-$templateDir = Join-Path $wsRoot "templates\standard-project"
+$templateDir = Join-Path $wsRoot "templates/standard-project"
 $projectsDir = Join-Path $wsRoot "projects"
 $targetDir = Join-Path $projectsDir $Name
 
@@ -26,7 +26,7 @@ if (Test-Path $targetDir) {
 New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
 
 # Copy template files recursively
-Copy-Item -Path "$templateDir\*" -Destination $targetDir -Recurse -Force
+Copy-Item -Path (Join-Path $templateDir "*") -Destination $targetDir -Recurse -Force
 
 $gitAvailable = [bool](Get-Command git -ErrorAction SilentlyContinue)
 $ghAvailable = [bool](Get-Command gh -ErrorAction SilentlyContinue)
