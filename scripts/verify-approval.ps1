@@ -31,14 +31,21 @@ try {
     $event = ConvertTo-CanonicalHookEvent -RawInput $rawInput -DefaultWsRoot $baseWsRoot -Plan $activePlan
     $adapter = $event.adapter
 
-    # Prefer event workspace plan when available and valid; fail closed if corrupt
-    $eventPlanFile = Join-Path $event.wsRoot ".agents/harness-plan.json"
-    if (Test-Path -LiteralPath $eventPlanFile) {
-        $eventPlan = Get-HarnessPlan -WsRoot $event.wsRoot
-        if (-not $eventPlan) {
-            Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Corrupted workspace harness-plan.json; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
+    # Prefer event workspace plan only when it differs from baseWsRoot; fail closed if corrupt
+    $normBaseRoot = [System.IO.Path]::GetFullPath($baseWsRoot).Replace('\', '/').TrimEnd('/')
+    $normEventRoot = [System.IO.Path]::GetFullPath($event.wsRoot).Replace('\', '/').TrimEnd('/')
+    $isWinHost = ($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows -or ($env:OS -eq 'Windows_NT')
+    $rootCmp = if ($isWinHost) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+
+    if (-not $normEventRoot.Equals($normBaseRoot, $rootCmp)) {
+        $eventPlanFile = Join-Path $event.wsRoot ".agents/harness-plan.json"
+        if (Test-Path -LiteralPath $eventPlanFile) {
+            $eventPlan = Get-HarnessPlan -WsRoot $event.wsRoot
+            if (-not $eventPlan) {
+                Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Corrupted workspace harness-plan.json; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
+            }
+            $activePlan = $eventPlan
         }
-        $activePlan = $eventPlan
     }
 
     # 1. Read-only tools pass through cleanly
@@ -92,6 +99,10 @@ try {
         $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
         $matchedApprovalId = $null
         $summaryReason = "File modification permitted within workspace rules"
+        $registerCache = @{}
+        $specHashCache = @{}
+        $nowUtc = (Get-Date).ToUniversalTime()
+        $fileCmp = $rootCmp
 
         foreach ($targetPath in $event.targetPaths) {
             $resolvedPath = if ([System.IO.Path]::IsPathRooted($targetPath)) {
@@ -121,24 +132,23 @@ try {
                     $projectDir = Join-Path (Join-Path $event.wsRoot "projects") $projectName
                     $registerFile = Join-Path (Join-Path $projectDir "registers") "approval-register.json"
 
-                    if (-not (Test-Path -LiteralPath $registerFile)) {
-                        Write-HookVerdict -Verdict "ask" -Reason "No approval register found for project '$projectName'. Modification to src/ requires an approved task token." -Adapter $adapter -Plan $activePlan
-                    }
+                    if (-not $registerCache.ContainsKey($registerFile)) {
+                        if (-not (Test-Path -LiteralPath $registerFile)) {
+                            Write-HookVerdict -Verdict "ask" -Reason "No approval register found for project '$projectName'. Modification to src/ requires an approved task token." -Adapter $adapter -Plan $activePlan
+                        }
 
-                    $tokens = @()
-                    try {
-                        $tokens = Get-Content -Path $registerFile -Raw | ConvertFrom-Json
-                        if (-not ($tokens -is [System.Collections.IEnumerable])) { $tokens = @($tokens) }
-                    } catch {
-                        $tokens = @()
+                        $parsedTokens = @()
+                        try {
+                            $parsedTokens = Get-Content -Path $registerFile -Raw | ConvertFrom-Json
+                            if (-not ($parsedTokens -is [System.Collections.IEnumerable])) { $parsedTokens = @($parsedTokens) }
+                        } catch {
+                            $parsedTokens = @()
+                        }
+                        $registerCache[$registerFile] = $parsedTokens
                     }
+                    $tokens = $registerCache[$registerFile]
 
                     $matchedToken = $null
-                    $nowUtc = (Get-Date).ToUniversalTime()
-
-                    $isWinHost = ($PSVersionTable.PSEdition -eq 'Desktop') -or $IsWindows -or ($env:OS -eq 'Windows_NT')
-                    $fileCmp = if ($isWinHost) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
-
                     foreach ($tok in $tokens) {
                         if ($tok.status -eq "ACTIVE") {
                             $expires = [DateTime]::Parse($tok.expiresAtUtc).ToUniversalTime()
@@ -162,7 +172,10 @@ try {
                     $specPath = $matchedToken.specPath
                     $cleanSpecPath = "$specPath".Replace('\', '/')
                     $fullSpecPath = if ([System.IO.Path]::IsPathRooted($cleanSpecPath)) { $cleanSpecPath } else { Join-Path $projectDir $cleanSpecPath }
-                    $currentHash = & $verifyHashScript -FilePath $fullSpecPath
+                    if (-not $specHashCache.ContainsKey($fullSpecPath)) {
+                        $specHashCache[$fullSpecPath] = (& $verifyHashScript -FilePath $fullSpecPath)
+                    }
+                    $currentHash = $specHashCache[$fullSpecPath]
 
                     if ($currentHash -ne $matchedToken.documentSha256) {
                         Write-HookVerdict -Verdict "deny" -Reason "SECURITY LOCK (Gate 3): Approved specification '$specPath' has been altered (Hash mismatch). All active task approvals are revoked until reviewed by the Project Owner." -Adapter $adapter -Plan $activePlan
