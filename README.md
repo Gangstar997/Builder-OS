@@ -24,6 +24,8 @@
 
 Instead of letting an AI assistant drift, forget earlier decisions, or make messy changes as your project grows, Builder OS gives your workflow clear rules, specialized roles, independent checks, and saved progress on disk—while keeping **you** in control of key decisions.
 
+> **Built like a Formula 1 chassis, not a heavy truck:** Builder OS keeps its own active rule footprint ultra-lean (~39 lines, ~2.4k tokens) so 98% of your AI's context window and focus stay dedicated to architecting, coding, and verifying your most complex full-stack systems—without context bloat or hallucination.
+
 ### What It Solves (And Why It Matters)
 - 🧠 **Stops AI from forgetting or breaking working code:** Long sessions and chat resets often make AI lose track of earlier decisions and break what already worked.
 - ✂️ **Stops overcoding and bloated edits:** Where a 1-line fix is enough, unguided AI can write 10–80 extra lines, add unwanted wrappers, or overcomplicate simple code.
