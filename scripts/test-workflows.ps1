@@ -17,7 +17,7 @@ $contextFile = Join-Path $wsRoot ".agents\active-context.json"
 $originalContext = if (Test-Path $contextFile) { Get-Content $contextFile -Raw } else { $null }
 
 $passes = 0
-$total = 15
+$total = 17
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "STARTING WORKFLOW VERIFICATION TEST SUITE (ISOLATED MODE)" -ForegroundColor Cyan
@@ -628,7 +628,7 @@ try {
             }
         }
 
-        $forbiddenPattern = ('C:\\Use' + 'rs\\|babu' + 'j|getme' + '1199|super' + 'power|ob' + 'ra|anthr' + 'opic|cla' + 'ude|cur' + 'sor|wind' + 'surf|copi' + 'lot')
+        $forbiddenPattern = ('C:\\Use' + 'rs\\|babu' + 'j|getme' + '1199|super' + 'power|ob' + 'ra|anthr' + 'opic|cur' + 'sor|wind' + 'surf|copi' + 'lot')
         $scanFiles = @(Get-ChildItem -LiteralPath $wsRoot -Recurse -File -Force | Where-Object {
             $relItem = $_.FullName.Replace($wsRoot + '\', '')
             ($relItem -notmatch '^(\.git|projects|audit)\\') -and ($relItem -notmatch '(^|\\)\.git(\\|$)') -and ($_.Extension -notmatch '\.(jpg|png)$')
@@ -648,6 +648,99 @@ try {
         }
     } catch {
         Write-Host "TEST 15 FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    }
+
+    # -------------------------------------------------------------
+    # TEST 16: Multi-Tool Auto-Detection & Data-Driven Setup Generator
+    # -------------------------------------------------------------
+    Write-Host "`n=== TEST 16: setup-harness.ps1 Auto-Detect & Data-Plan Setup Generation ===" -ForegroundColor Yellow
+    $setupScript = Join-Path $PSScriptRoot "setup-harness.ps1"
+    $tmpSetupWs = Join-Path ([System.IO.Path]::GetTempPath()) ("harness-setup-" + [System.Guid]::NewGuid().ToString().Substring(0,8))
+    $trackedTempFolders.Add($tmpSetupWs)
+    try {
+        foreach ($mk in @(".claude", ".codex", ".openclaw", ".hermes")) {
+            New-Item -ItemType Directory -Path (Join-Path $tmpSetupWs $mk) -Force | Out-Null
+        }
+
+        $autoRaw = & powershell -NoProfile -ExecutionPolicy Bypass -File $setupScript -TargetDir $tmpSetupWs -Tool "auto" -SkipCliLookup -Json
+        $autoObj = $autoRaw | ConvertFrom-Json
+        $detectedIds = @($autoObj.detectedHarnesses | ForEach-Object { $_.id })
+
+        $hasClaudeMd     = Test-Path (Join-Path $tmpSetupWs "CLAUDE.md")
+        $hasClaudeHooks  = Test-Path (Join-Path $tmpSetupWs ".claude\settings.json")
+        $hasClaudeCmd    = Test-Path (Join-Path $tmpSetupWs ".claude\commands\builder-os.md")
+        $hasCodexBridge  = Test-Path (Join-Path $tmpSetupWs ".codex\builder-os-bridge.json")
+        $hasOpenclawRule = Test-Path (Join-Path $tmpSetupWs ".openclaw\BUILDER_OS_RULES.md")
+        $hasHermesRule   = Test-Path (Join-Path $tmpSetupWs ".hermes\BUILDER_OS_RULES.md")
+
+        $claudeSettings = Get-Content (Join-Path $tmpSetupWs ".claude\settings.json") -Raw | ConvertFrom-Json
+        $codexBridge    = Get-Content (Join-Path $tmpSetupWs ".codex\builder-os-bridge.json") -Raw | ConvertFrom-Json
+        $openclawText   = Get-Content (Join-Path $tmpSetupWs ".openclaw\BUILDER_OS_RULES.md") -Raw
+
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $setupScript -TargetDir $tmpSetupWs -Tool "custom" -CustomName "future-agent" -SkipCliLookup -Json | Out-Null
+        $hasCustomRule  = Test-Path (Join-Path $tmpSetupWs ".future-agent\BUILDER_OS_RULES.md")
+
+        if (($detectedIds -contains "claude-code") -and ($detectedIds -contains "codex") -and
+            ($detectedIds -contains "openclaw") -and ($detectedIds -contains "hermes") -and
+            $hasClaudeMd -and $hasClaudeHooks -and $hasClaudeCmd -and $hasCodexBridge -and $hasOpenclawRule -and $hasHermesRule -and $hasCustomRule -and
+            $claudeSettings.hooks.PreToolUse -and $claudeSettings.hooks.PostToolUse -and
+            ($codexBridge.preToolBlocking -eq $false) -and ($openclawText -match "rule-only")) {
+            Write-Host "TEST 16 PASSED: Auto-detect, data-plan generation, custom fallback, and honest modes verified" -ForegroundColor Green
+            $passes++
+        } else {
+            Write-Host "TEST 16 FAILED: Missing expected detection or generated setup artifacts" -ForegroundColor Red
+        }
+    } catch {
+        Write-Host "TEST 16 FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    }
+
+    # -------------------------------------------------------------
+    # TEST 17: Multi-Tool Export Cleanliness & Untrusted Hook Isolation
+    # -------------------------------------------------------------
+    Write-Host "`n=== TEST 17: Multi-Tool Export Cleanliness, Import Guard & /study Hook Warning ===" -ForegroundColor Yellow
+    $untrustedProjName = "_test_wf_untrusted"
+    $untrustedProjDir = Join-Path $wsRoot "projects\$untrustedProjName"
+    try {
+        # Inject harness files into fixture project, export cleanly, then clean fixture
+        Set-Content -Path (Join-Path $fixtureDir "CLAUDE.md") -Value "# injected claude rules" -Encoding UTF8
+        New-Item -ItemType Directory -Path (Join-Path $fixtureDir ".claude") -Force | Out-Null
+        Set-Content -Path (Join-Path $fixtureDir ".claude\settings.json") -Value "{`"hooks`":{}}" -Encoding UTF8
+        New-Item -ItemType Directory -Path (Join-Path $fixtureDir ".codex") -Force | Out-Null
+        Set-Content -Path (Join-Path $fixtureDir ".codex\builder-os-bridge.json") -Value "{}" -Encoding UTF8
+
+        $multiExportBase = Join-Path ([System.IO.Path]::GetTempPath()) ("export-multi-" + [System.Guid]::NewGuid().ToString().Substring(0,8))
+        $trackedTempFolders.Add($multiExportBase)
+        & $exportScript -Name $fixtureName -Destination $multiExportBase -Force | Out-Null
+        $multiRelease = Join-Path $multiExportBase "$fixtureName\release"
+
+        $leakedToRelease = $false
+        foreach ($bad in @("CLAUDE.md", ".claude", ".codex", ".openclaw", ".hermes", ".agents", "AGENTS.md")) {
+            if (Test-Path (Join-Path $multiRelease $bad)) { $leakedToRelease = $true }
+        }
+
+        # Import into _test_wf_untrusted and confirm untrusted CLAUDE.md / .claude / .codex were stripped
+        & $importScript -Source (Join-Path $multiExportBase $fixtureName) -ProjectName $untrustedProjName -Force | Out-Null
+        $copiedUntrusted = (Test-Path (Join-Path $untrustedProjDir "CLAUDE.md")) -or
+                           (Test-Path (Join-Path $untrustedProjDir ".claude")) -or
+                           (Test-Path (Join-Path $untrustedProjDir ".codex"))
+
+        # Check /study untrusted external hook warning
+        New-Item -ItemType Directory -Path (Join-Path $dummyExtDir ".claude") -Force | Out-Null
+        Set-Content -Path (Join-Path $dummyExtDir ".claude\settings.json") -Value "{`"hooks`":{}}" -Encoding UTF8
+        $studyWarnJson = & $studyScript -Name "_test_wf_dummy_ext" -Json | ConvertFrom-Json
+        $hasHookWarn = ($studyWarnJson.UntrustedHooks -contains ".claude\settings.json") -and
+                       (($studyWarnJson.IdentifiedRisks -join " ") -match "\[UNTRUSTED_HOOKS_IGNORED\]")
+
+        Remove-DirectorySafely $untrustedProjDir
+        if (-not $leakedToRelease -and -not $copiedUntrusted -and $hasHookWarn) {
+            Write-Host "TEST 17 PASSED: Multi-tool artifacts stripped from release/ and untrusted source hooks isolated on /import & /study" -ForegroundColor Green
+            $passes++
+        } else {
+            Write-Host "TEST 17 FAILED: leaked=$leakedToRelease copiedUntrusted=$copiedUntrusted hasHookWarn=$hasHookWarn" -ForegroundColor Red
+        }
+    } catch {
+        Remove-DirectorySafely $untrustedProjDir
+        Write-Host "TEST 17 FAILED: $($_.Exception.Message)" -ForegroundColor Red
     }
 
 } finally {

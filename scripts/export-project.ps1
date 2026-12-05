@@ -8,6 +8,7 @@ param(
 )
 
 $wsRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "harness-lib.ps1")
 $projectsDir = [System.IO.Path]::GetFullPath((Join-Path $wsRoot "projects"))
 
 # 1. Resolve project name (via active-context.json or explicit selection)
@@ -117,7 +118,7 @@ $osBundleDir = Join-Path $exportTarget $trimmedName
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 New-Item -ItemType Directory -Path $osBundleDir -Force | Out-Null
 
-$osFileNames = @("docs", "registers", "audit", ".agents", "AGENTS.md")
+$osFileNames = Get-HarnessExportExclusions -WsRoot $wsRoot
 $machineSpecificNames = @(".git", "node_modules")
 
 Write-Host "==========================================================" -ForegroundColor Green

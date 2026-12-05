@@ -63,6 +63,12 @@ $token = [PSCustomObject]@{
     expiresAtUtc    = $now.AddHours($ValidHours).ToString("o")
 }
 
+foreach ($oldTok in $existing) {
+    if ($oldTok.status -eq "ACTIVE" -and $oldTok.specPath -eq $SpecFile -and $oldTok.documentSha256 -ne $specHash) {
+        $oldTok.status = "SUPERSEDED"
+    }
+}
+
 $existing += $token
 $registerJson = $existing | ConvertTo-Json -Depth 10
 $tmpFile = "$registerFile.$PID.$([System.Guid]::NewGuid().ToString().Substring(0,8)).tmp"

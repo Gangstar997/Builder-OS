@@ -52,8 +52,8 @@ Builder OS enforces deterministic governance around AI coding agents using `.age
 ### Decision Semantics (`scripts/verify-approval.ps1`)
 | Decision | Trigger Condition | Outcome |
 | :--- | :--- | :--- |
-| `allow` | Safe command, drafting docs/templates/rules/tests, `src/` write backed by a valid non-expired token + matching spec SHA-256, or unmatched non-`src/` project paths (`Default allow`) | Executes without blocking |
-| `ask` | Write to `projects/<name>/src/` without an active, unexpired token covering the file (or unhandled evaluation exception) | Prompts the Project Owner |
+| `allow` | Safe command, read-only tools, drafting `docs/`/`templates/`/`tests/`, or `src/` write backed by a valid non-expired token + matching spec SHA-256 | Executes without blocking |
+| `ask` | Write to `projects/<name>/src/` without a valid token, edits to protected OS control-plane/hook/script/register paths or outside-workspace paths, unmapped/unknown mutating tools, or corrupt/unreadable payload/plan (fail closed) | Prompts the Project Owner |
 | `force_ask` | Command matching one of the 8 Gate 4 destructive/external regex patterns | Hard confirmation escalation to Project Owner |
 | `deny` | Active token exists, but `specPath` SHA-256 does not match `documentSha256` (checked dynamically; does not mutate `approval-register.json`) | Blocked immediately (`SECURITY LOCK (Gate 3)`) |
 
@@ -147,4 +147,15 @@ Before locking Gate 1 (`docs/01-prd.md`) or accepting any `DELTA-*` scope change
 - **Dual-Layer Clarity:** Every question, option, and trade-off includes a plain-language summary paired with a `[Tech: ...]` technical specification tag.
 - **Dynamic Option UX:** Options scale dynamically (`N` relevant items—never capped at 3–4), marked `[Single-Select]` or `[Multi-Select]`, formatted as `[ ] 1.`..`[ ] N.` checkboxes ending with `[ ] Custom: <type your own requirement or override>` and a copy-ready **Quick-Reply Template** (`Q1: [...] | Q2: [...] | Custom: ...`).
 - **Pre-Lock Completeness Gate:** A single round never ends brainstorming; agents conduct follow-up rounds auditing ambiguities, failure edge cases, security/data boundaries, and explicit `NG-*` Non-Goals until 100% clarity is confirmed by the Project Owner.
-- **Proactive Partner Advisory:** Contradictory, high-risk, or over-engineered choices trigger an explicit candid advisory with plain + `[Tech: ...]` rationale and a safer alternative.
+---
+
+## 9. Multi-Tool Data Plan, Auto-Detection & Fail-Closed Bridge (`v2.0.0`)
+
+Builder OS separates core governance policy (`scripts/verify-approval.ps1`, `scripts/audit-action.ps1`, `registers/`, SHA-256 spec locks) from harness-specific conventions using a single declarative data plan ([.agents/harness-plan.json](../.agents/harness-plan.json)) and shared loader ([scripts/harness-lib.ps1](../scripts/harness-lib.ps1)):
+
+- **Declarative Tool Profiles:** `antigravity`, `claude-code`, `codex`, `openclaw`, `hermes`, and a fail-closed `custom` template declare auto-detection signals (`envVars`, `workspaceMarkers`, `cliCommands`), instruction targets, hook format, `toolMap` categories (`shell_exec`, `file_write`, `file_edit`, `read_only`), `modelTiers` (`reasoning`, `fast`), and honest capability levels:
+  - `native-pre-post` (`antigravity`, `claude-code`): deterministic `PreToolUse` interception and `PostToolUse` logging (`force_ask` escalates to `ask` on 3-state adapters).
+  - `cli-bridge` (`codex`): shared `AGENTS.md` + `.codex/builder-os-bridge.json`; native editor `PreToolUse` blocking is not assumed unless invoked through the CLI bridge.
+  - `rule-only` (`openclaw`, `hermes`, `custom`): advisory instruction rules + explicit CLI governance scripts; generated files clearly declare no native `PreToolUse` hook blocking.
+- **Canonical Bridge & Fail-Closed Hardening:** `scripts/verify-approval.ps1` normalizes incoming payloads (Antigravity `toolCall`, Claude Code `tool_name`/`tool_input` including `MultiEdit`, or canonical bridge JSON), checks **every** target path, blocks silent agent writes to OS control-plane paths (`.agents/`, `.claude/`, `.codex/`, `.openclaw/`, `.hermes/`, `scripts/`, `registers/`, `AGENTS.md`, `CLAUDE.md`) and out-of-workspace targets (`ask`), and fails closed (`ask`) on unknown/unmapped tools or corrupted `harness-plan.json`.
+- **On-Demand Setup & Untrusted Isolation:** `scripts/setup-harness.ps1` runs `-DetectOnly` or generates tool setup artifacts directly from `.agents/harness-plan.json`. `export-project.ps1` strips all harness setup files from `release/`, `import-project.ps1` strips untrusted source hooks instead of executing or trusting them, and `study-project.ps1` flags external hook files as `[UNTRUSTED_HOOKS_IGNORED]`.

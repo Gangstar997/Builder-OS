@@ -9,9 +9,17 @@ param(
 )
 
 $wsRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "harness-lib.ps1")
 $projectsDir = [System.IO.Path]::GetFullPath((Join-Path $wsRoot "projects"))
 $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
 $contextFile = Join-Path $wsRoot ".agents\active-context.json"
+$harnessPlan = Get-HarnessPlan -WsRoot $wsRoot
+$activeHarnessId = if ($harnessPlan -and $harnessPlan.activeHarness) { "$($harnessPlan.activeHarness)" } else { "antigravity" }
+$activeHarnessMode = if ($harnessPlan -and $harnessPlan.harnesses -and ($harnessPlan.harnesses.PSObject.Properties.Name -contains $activeHarnessId)) {
+    "$($harnessPlan.harnesses.$activeHarnessId.hookMode)"
+} else {
+    "native-pre-post"
+}
 
 # Helper to read active project
 function Get-ActiveProjectName {
@@ -301,6 +309,8 @@ $fullReport = [PSCustomObject]@{
     Version              = if ($projReg.version) { $projReg.version } else { "1.0.0" }
     Owner                = if ($projReg.owner) { $projReg.owner } else { "ProjectOwner" }
     GitHubRemote         = $remoteStatus
+    ActiveHarness        = $activeHarnessId
+    HarnessHookMode      = $activeHarnessMode
     SpecDrift            = $anySpecDrift
     Specifications       = $specReport
     DecisionsCount       = $decReg.Count
@@ -322,6 +332,7 @@ if ($Json) {
     Write-Host "Version             : $($fullReport.Version)" -ForegroundColor White
     Write-Host "Owner               : $($fullReport.Owner)" -ForegroundColor White
     Write-Host "GitHub Remote       : $($fullReport.GitHubRemote)" -ForegroundColor $(if ($fullReport.GitHubRemote -eq "NOT_CONNECTED") { "Yellow" } else { "Green" })
+    Write-Host "Active Harness      : $($fullReport.ActiveHarness) ($($fullReport.HarnessHookMode))" -ForegroundColor Cyan
     Write-Host "ADRs Registered     : $($fullReport.DecisionsCount)" -ForegroundColor White
     Write-Host "Tasks Progress      : $($fullReport.TasksCompleted) / $($fullReport.TasksTotal) completed" -ForegroundColor White
     Write-Host "Active Token Scopes : $($fullReport.ActiveApprovalTokens) active" -ForegroundColor White

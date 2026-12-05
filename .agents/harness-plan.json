@@ -1,0 +1,291 @@
+{
+  "schemaVersion": "2.0.0",
+  "planMode": "data-driven",
+  "priorityOrder": [
+    "antigravity",
+    "claude-code",
+    "codex",
+    "openclaw",
+    "hermes",
+    "custom"
+  ],
+  "protectedGovernancePaths": [
+    "/.agents/",
+    "/.claude/",
+    "/.codex/",
+    "/.openclaw/",
+    "/.hermes/",
+    "/scripts/",
+    "/registers/",
+    "/AGENTS.md",
+    "/CLAUDE.md"
+  ],
+  "exportExcludedPaths": [
+    "docs",
+    "registers",
+    "audit",
+    ".agents",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".claude",
+    ".codex",
+    ".openclaw",
+    ".hermes"
+  ],
+  "harnesses": {
+    "antigravity": {
+      "displayName": "Google Antigravity",
+      "hookMode": "native-pre-post",
+      "capabilities": {
+        "preToolBlocking": true,
+        "postToolAudit": true,
+        "notes": "Enforces PreToolUse and PostToolUse deterministically via .agents/hooks.json."
+      },
+      "detect": {
+        "envVars": ["ANTIGRAVITY_AGENT", "AGY_ACCOUNT"],
+        "workspaceMarkers": [".agents/hooks.json", "AGENTS.md"],
+        "cliCommands": ["agy"]
+      },
+      "instructionTargets": [
+        {
+          "path": "AGENTS.md",
+          "preserveIfExists": true,
+          "role": "canonical-rules"
+        }
+      ],
+      "hookConfig": {
+        "path": ".agents/hooks.json",
+        "format": "antigravity-hooks",
+        "preserveIfExists": true
+      },
+      "payloadAdapter": "antigravity",
+      "decisionMap": {
+        "allow": "allow",
+        "ask": "ask",
+        "force_ask": "force_ask",
+        "deny": "deny"
+      },
+      "toolMap": {
+        "shell_exec": ["run_command"],
+        "file_write": ["write_file"],
+        "file_edit": ["edit_file"],
+        "read_only": ["read_file", "list_dir", "grep_search", "find_by_name"]
+      },
+      "modelTiers": {
+        "reasoning": "pro",
+        "fast": "flash"
+      }
+    },
+    "claude-code": {
+      "displayName": "Claude Code",
+      "hookMode": "native-pre-post",
+      "capabilities": {
+        "preToolBlocking": true,
+        "postToolAudit": true,
+        "notes": "Enforces PreToolUse and PostToolUse deterministically via .claude/settings.json; force_ask escalates to ask."
+      },
+      "detect": {
+        "envVars": ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"],
+        "workspaceMarkers": ["CLAUDE.md", ".claude/settings.json", ".claude"],
+        "cliCommands": ["claude"]
+      },
+      "instructionTargets": [
+        {
+          "path": "CLAUDE.md",
+          "preserveIfExists": false,
+          "role": "harness-instructions"
+        },
+        {
+          "path": ".claude/commands/builder-os.md",
+          "preserveIfExists": false,
+          "role": "command-adapter"
+        }
+      ],
+      "hookConfig": {
+        "path": ".claude/settings.json",
+        "format": "claude-settings",
+        "preserveIfExists": false
+      },
+      "payloadAdapter": "claude-code",
+      "decisionMap": {
+        "allow": "allow",
+        "ask": "ask",
+        "force_ask": "ask",
+        "deny": "deny"
+      },
+      "toolMap": {
+        "shell_exec": ["Bash"],
+        "file_write": ["Write", "NotebookEdit"],
+        "file_edit": ["Edit", "MultiEdit"],
+        "read_only": ["Read", "Glob", "Grep", "LS", "WebFetch", "WebSearch"]
+      },
+      "modelTiers": {
+        "reasoning": "opus",
+        "fast": "sonnet"
+      }
+    },
+    "codex": {
+      "displayName": "Codex CLI",
+      "hookMode": "cli-bridge",
+      "capabilities": {
+        "preToolBlocking": false,
+        "postToolAudit": false,
+        "notes": "Advisory AGENTS.md rules plus explicit CLI bridge config (.codex/builder-os-bridge.json); direct editor PreToolUse blocking is NOT native unless invoked via CLI bridge."
+      },
+      "detect": {
+        "envVars": ["CODEX_CI", "CODEX_SANDBOX", "CODEX_THREAD_ID"],
+        "workspaceMarkers": [".codex", ".codex/builder-os-bridge.json"],
+        "cliCommands": ["codex"]
+      },
+      "instructionTargets": [
+        {
+          "path": "AGENTS.md",
+          "preserveIfExists": true,
+          "role": "canonical-rules"
+        }
+      ],
+      "hookConfig": {
+        "path": ".codex/builder-os-bridge.json",
+        "format": "cli-bridge-manifest",
+        "preserveIfExists": false
+      },
+      "payloadAdapter": "canonical",
+      "decisionMap": {
+        "allow": "allow",
+        "ask": "ask",
+        "force_ask": "force_ask",
+        "deny": "deny"
+      },
+      "toolMap": {
+        "shell_exec": ["shell", "exec_command", "local_shell"],
+        "file_write": ["write_file", "create_file"],
+        "file_edit": ["apply_patch", "edit_file"],
+        "read_only": ["read_file", "list_dir", "grep_files"]
+      },
+      "modelTiers": {
+        "reasoning": "reasoning-tier",
+        "fast": "fast-coding-tier"
+      }
+    },
+    "openclaw": {
+      "displayName": "OpenClaw",
+      "hookMode": "rule-only",
+      "capabilities": {
+        "preToolBlocking": false,
+        "postToolAudit": false,
+        "notes": "Instruction-enforced only (.openclaw/BUILDER_OS_RULES.md); no native PreToolUse hook blocking unless wrapped through scripts/verify-approval.ps1."
+      },
+      "detect": {
+        "envVars": ["OPENCLAW_HOME", "OPENCLAW_WORKSPACE"],
+        "workspaceMarkers": [".openclaw", ".openclaw/BUILDER_OS_RULES.md"],
+        "cliCommands": ["openclaw"]
+      },
+      "instructionTargets": [
+        {
+          "path": ".openclaw/BUILDER_OS_RULES.md",
+          "preserveIfExists": false,
+          "role": "harness-instructions"
+        }
+      ],
+      "hookConfig": null,
+      "payloadAdapter": "canonical",
+      "decisionMap": {
+        "allow": "allow",
+        "ask": "ask",
+        "force_ask": "force_ask",
+        "deny": "deny"
+      },
+      "toolMap": {
+        "shell_exec": ["exec", "bash", "shell"],
+        "file_write": ["write", "write_file"],
+        "file_edit": ["edit", "edit_file"],
+        "read_only": ["read", "read_file"]
+      },
+      "modelTiers": {
+        "reasoning": "reasoning-tier",
+        "fast": "fast-worker-tier"
+      }
+    },
+    "hermes": {
+      "displayName": "Hermes",
+      "hookMode": "rule-only",
+      "capabilities": {
+        "preToolBlocking": false,
+        "postToolAudit": false,
+        "notes": "Instruction-enforced only (.hermes/BUILDER_OS_RULES.md); no native PreToolUse hook blocking unless invoked via scripts/verify-approval.ps1."
+      },
+      "detect": {
+        "envVars": ["HERMES_HOME", "HERMES_AGENT"],
+        "workspaceMarkers": [".hermes", ".hermes/BUILDER_OS_RULES.md"],
+        "cliCommands": ["hermes"]
+      },
+      "instructionTargets": [
+        {
+          "path": ".hermes/BUILDER_OS_RULES.md",
+          "preserveIfExists": false,
+          "role": "harness-instructions"
+        }
+      ],
+      "hookConfig": null,
+      "payloadAdapter": "canonical",
+      "decisionMap": {
+        "allow": "allow",
+        "ask": "ask",
+        "force_ask": "force_ask",
+        "deny": "deny"
+      },
+      "toolMap": {
+        "shell_exec": ["terminal", "shell", "bash"],
+        "file_write": ["write_file", "create_file"],
+        "file_edit": ["patch", "edit_file"],
+        "read_only": ["read_file", "search"]
+      },
+      "modelTiers": {
+        "reasoning": "reasoning-tier",
+        "fast": "fast-worker-tier"
+      }
+    },
+    "custom": {
+      "displayName": "Custom / Future Tool Template",
+      "hookMode": "rule-only",
+      "capabilities": {
+        "preToolBlocking": false,
+        "postToolAudit": false,
+        "notes": "Fail-closed default profile for future tools: zero auto-granted tool permissions; relies on advisory rules and explicit CLI bridge calls."
+      },
+      "detect": {
+        "envVars": [],
+        "workspaceMarkers": [],
+        "cliCommands": []
+      },
+      "instructionTargets": [
+        {
+          "path": ".custom-harness/BUILDER_OS_RULES.md",
+          "preserveIfExists": false,
+          "role": "harness-instructions"
+        }
+      ],
+      "hookConfig": null,
+      "payloadAdapter": "canonical",
+      "decisionMap": {
+        "allow": "allow",
+        "ask": "ask",
+        "force_ask": "force_ask",
+        "deny": "deny"
+      },
+      "toolMap": {
+        "shell_exec": [],
+        "file_write": [],
+        "file_edit": [],
+        "read_only": []
+      },
+      "modelTiers": {
+        "reasoning": "reasoning",
+        "fast": "fast"
+      }
+    }
+  },
+  "detectedHarnesses": [],
+  "activeHarness": "antigravity",
+  "lastDetectedAtUtc": null
+}

@@ -1,39 +1,63 @@
 # scripts/verify-approval.ps1
-# PreToolUse Hook: Enforces cryptographic document-bound approvals and least-privilege scoping.
+# Canonical PreToolUse / Bridge Hook: enforces token-bound src/ writes, Gate 4 destructive command guards,
+# protected control-plane boundaries, and fail-closed verification across mapped AI harnesses.
 param()
 
 $rawInput = [Console]::In.ReadToEnd()
+$baseWsRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "harness-lib.ps1")
 
-# Default fallback response
-$response = @{
-    decision = "allow"
-    reason   = "Default allow"
+function Write-HookVerdict {
+    param([string]$Verdict, [string]$Reason, [string]$Adapter, $Plan)
+    [Console]::Out.WriteLine((Format-HookDecisionResponse -Verdict $Verdict -Reason $Reason -Adapter $Adapter -Plan $Plan))
+    exit 0
 }
+
+# Fail-closed default
+$adapter = "antigravity"
+$activePlan = $null
 
 try {
     if ([string]::IsNullOrWhiteSpace($rawInput)) {
-        [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-        exit 0
+        Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Empty hook payload received; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
     }
 
-    $payload = $rawInput | ConvertFrom-Json
-
-    # 1. Dynamically resolve workspace root
-    $wsRoot = if ($payload.workspacePaths -and $payload.workspacePaths.Count -gt 0) {
-        $payload.workspacePaths[0]
-    } elseif ($payload.cwd) {
-        $payload.cwd
-    } else {
-        Split-Path -Parent $PSScriptRoot
+    $basePlanFile = Join-Path $baseWsRoot ".agents\harness-plan.json"
+    $activePlan = Get-HarnessPlan -WsRoot $baseWsRoot
+    if ((Test-Path -LiteralPath $basePlanFile) -and -not $activePlan) {
+        Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Corrupted .agents/harness-plan.json; failing closed to Project Owner." -Adapter $adapter -Plan $null
     }
 
-    $toolName = $payload.toolCall.name
-    $toolArgs = $payload.toolCall.args
+    $event = ConvertTo-CanonicalHookEvent -RawInput $rawInput -DefaultWsRoot $baseWsRoot -Plan $activePlan
+    $adapter = $event.adapter
 
-    # 2. Handle run_command inspection (Gate 4: Destructive / External Commands)
-    if ($toolName -eq "run_command") {
-        $cmd = if ($toolArgs.CommandLine) { $toolArgs.CommandLine } else { $toolArgs.commandLine }
-        
+    # Prefer event workspace plan when available and valid; fail closed if corrupt
+    $eventPlanFile = Join-Path $event.wsRoot ".agents\harness-plan.json"
+    if (Test-Path -LiteralPath $eventPlanFile) {
+        $eventPlan = Get-HarnessPlan -WsRoot $event.wsRoot
+        if (-not $eventPlan) {
+            Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Corrupted workspace harness-plan.json; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
+        }
+        $activePlan = $eventPlan
+    }
+
+    # 1. Read-only tools pass through cleanly
+    if ($event.actionKind -eq "read_only") {
+        Write-HookVerdict -Verdict "allow" -Reason "Read-only inspection permitted" -Adapter $adapter -Plan $activePlan
+    }
+
+    # 2. Fail closed on unmapped or unknown tools
+    if ($event.actionKind -eq "unknown") {
+        Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Unmapped or unknown tool '$($event.toolName)' is not declared in harness-plan.json. Failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
+    }
+
+    # 3. Shell execution (Gate 4: Destructive / External Commands)
+    if ($event.actionKind -eq "shell_exec") {
+        $cmd = $event.commandLine
+        if ([string]::IsNullOrWhiteSpace($cmd)) {
+            Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Empty shell command payload; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
+        }
+
         $destructivePatterns = @(
             'git\s+push',
             'npm\s+publish',
@@ -47,149 +71,116 @@ try {
 
         foreach ($pattern in $destructivePatterns) {
             if ($cmd -match $pattern) {
-                $response = @{
-                    decision = "force_ask"
-                    reason   = "SECURITY GATE 4: Destructive or external action detected ('$cmd'). Explicit Project Owner authorization required."
-                }
-                [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-                exit 0
+                Write-HookVerdict -Verdict "force_ask" -Reason "SECURITY GATE 4: Destructive or external action detected ('$cmd'). Explicit Project Owner authorization required." -Adapter $adapter -Plan $activePlan
             }
         }
 
-        # Safe read / test commands pass through
-        $response = @{
-            decision = "allow"
-            reason   = "Command evaluated as safe"
-        }
-        [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-        exit 0
+        Write-HookVerdict -Verdict "allow" -Reason "Command evaluated as safe" -Adapter $adapter -Plan $activePlan
     }
 
-    # 3. Handle File Operations (write_file / edit_file)
-    if ($toolName -in @("write_file", "edit_file")) {
-        $targetPath = if ($toolArgs.Path) { $toolArgs.Path } else { $toolArgs.path }
-        
-        # Resolve to full path and normalize to forward slashes
-        $resolvedPath = if ([System.IO.Path]::IsPathRooted($targetPath)) {
-            $targetPath
-        } else {
-            Join-Path $wsRoot $targetPath
+    # 4. File mutation tools (file_write / file_edit; handles single and MultiEdit multi-path payloads)
+    if ($event.actionKind -in @("file_write", "file_edit")) {
+        if (-not $event.targetPaths -or $event.targetPaths.Count -eq 0) {
+            Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Missing target file path on '$($event.toolName)'; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
         }
-        $normalizedPath = [System.IO.Path]::GetFullPath($resolvedPath).Replace('\', '/')
 
-        # Case A: Drafting in docs/drafts, adr, templates, or base .agents -> ALLOW
-        if ($normalizedPath -match '/docs/drafts/' -or 
-            $normalizedPath -match '/docs/.*\.md$' -or 
-            $normalizedPath -match '/templates/' -or 
-            $normalizedPath -match '/\.agents/') {
-            $response = @{
-                decision = "allow"
-                reason   = "Documentation drafting or organization configuration permitted"
+        $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
+        $matchedApprovalId = $null
+        $summaryReason = "File modification permitted within workspace rules"
+
+        foreach ($targetPath in $event.targetPaths) {
+            $resolvedPath = if ([System.IO.Path]::IsPathRooted($targetPath)) {
+                $targetPath
+            } else {
+                Join-Path $event.wsRoot $targetPath
             }
-            [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-            exit 0
-        }
+            $normalizedPath = [System.IO.Path]::GetFullPath($resolvedPath).Replace('\', '/')
 
-        # Case B: Implementation in src/ -> GATED BY DOCUMENT-BOUND APPROVAL
-        if ($normalizedPath -match '/src/') {
-            # Extract project directory (e.g., .../projects/<project-name>/...)
-            if ($normalizedPath -match '/projects/([^/]+)/') {
-                $projectName = $Matches[1]
-                $projectDir = Join-Path (Join-Path $wsRoot "projects") $projectName
-                $registerFile = Join-Path (Join-Path $projectDir "registers") "approval-register.json"
+            # Guard A: Protect OS control-plane, hook configs, harness plan, scripts, registers, and outside-workspace paths
+            if (Test-ProtectedGovernancePath -NormalizedPath $normalizedPath -WsRoot $event.wsRoot -Plan $activePlan) {
+                Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Modification to protected governance/control-plane or external path '$normalizedPath' requires explicit Project Owner authorization." -Adapter $adapter -Plan $activePlan
+            }
 
-                if (-not (Test-Path $registerFile)) {
-                    $response = @{
-                        decision = "ask"
-                        reason   = "No approval register found for project '$projectName'. Modification to src/ requires an approved task token."
+            # Guard B: Docs drafting & templates allowed
+            if ($normalizedPath -match '/docs/drafts/' -or
+                $normalizedPath -match '/docs/.*\.md$' -or
+                $normalizedPath -match '/templates/') {
+                $summaryReason = "Documentation drafting or template authoring permitted"
+                continue
+            }
+
+            # Guard C: Implementation in src/ -> Strictly gated by token + LF-normalized spec SHA-256
+            if ($normalizedPath -match '/src/') {
+                if ($normalizedPath -match '/projects/([^/]+)/') {
+                    $projectName = $Matches[1]
+                    $projectDir = Join-Path (Join-Path $event.wsRoot "projects") $projectName
+                    $registerFile = Join-Path (Join-Path $projectDir "registers") "approval-register.json"
+
+                    if (-not (Test-Path -LiteralPath $registerFile)) {
+                        Write-HookVerdict -Verdict "ask" -Reason "No approval register found for project '$projectName'. Modification to src/ requires an approved task token." -Adapter $adapter -Plan $activePlan
                     }
-                    [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-                    exit 0
-                }
 
-                $tokens = @()
-                try {
-                    $tokens = Get-Content -Path $registerFile -Raw | ConvertFrom-Json
-                    if (-not ($tokens -is [System.Collections.IEnumerable])) {
-                        $tokens = @($tokens)
-                    }
-                } catch {
                     $tokens = @()
-                }
+                    try {
+                        $tokens = Get-Content -Path $registerFile -Raw | ConvertFrom-Json
+                        if (-not ($tokens -is [System.Collections.IEnumerable])) { $tokens = @($tokens) }
+                    } catch {
+                        $tokens = @()
+                    }
 
-                # Find active token covering this file
-                $matchedToken = $null
-                $nowUtc = (Get-Date).ToUniversalTime()
+                    $matchedToken = $null
+                    $nowUtc = (Get-Date).ToUniversalTime()
 
-                foreach ($tok in $tokens) {
-                    if ($tok.status -eq "ACTIVE") {
-                        $expires = [DateTime]::Parse($tok.expiresAtUtc).ToUniversalTime()
-                        if ($nowUtc -le $expires) {
-                            foreach ($file in $tok.allowedFiles) {
-                                $cleanFile = $file.Replace('\', '/')
-                                if ($normalizedPath.EndsWith($cleanFile) -or $normalizedPath -match [regex]::Escape($cleanFile)) {
-                                    $matchedToken = $tok
-                                    break
+                    foreach ($tok in $tokens) {
+                        if ($tok.status -eq "ACTIVE") {
+                            $expires = [DateTime]::Parse($tok.expiresAtUtc).ToUniversalTime()
+                            if ($nowUtc -le $expires) {
+                                foreach ($file in $tok.allowedFiles) {
+                                    $cleanFile = $file.Replace('\', '/')
+                                    if ($normalizedPath.EndsWith($cleanFile) -or $normalizedPath -match [regex]::Escape($cleanFile)) {
+                                        $matchedToken = $tok
+                                        break
+                                    }
                                 }
                             }
                         }
+                        if ($matchedToken) { break }
                     }
-                    if ($matchedToken) { break }
-                }
 
-                if (-not $matchedToken) {
-                    $response = @{
-                        decision = "ask"
-                        reason   = "File modification in '$normalizedPath' does not have an active PO approval token. Requesting Project Owner approval."
+                    if (-not $matchedToken) {
+                        Write-HookVerdict -Verdict "ask" -Reason "File modification in '$normalizedPath' does not have an active PO approval token. Requesting Project Owner approval." -Adapter $adapter -Plan $activePlan
                     }
-                    [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-                    exit 0
-                }
 
-                # Verify Document Hash
-                $specPath = $matchedToken.specPath
-                $fullSpecPath = if ([System.IO.Path]::IsPathRooted($specPath)) { $specPath } else { Join-Path $projectDir $specPath }
-                
-                $verifyHashScript = Join-Path $PSScriptRoot "verify-hash.ps1"
-                $currentHash = & $verifyHashScript -FilePath $fullSpecPath
+                    $specPath = $matchedToken.specPath
+                    $fullSpecPath = if ([System.IO.Path]::IsPathRooted($specPath)) { $specPath } else { Join-Path $projectDir $specPath }
+                    $currentHash = & $verifyHashScript -FilePath $fullSpecPath
 
-                if ($currentHash -ne $matchedToken.documentSha256) {
-                    $response = @{
-                        decision = "deny"
-                        reason   = "SECURITY LOCK (Gate 3): Approved specification '$specPath' has been altered (Hash mismatch). All active task approvals are revoked until reviewed by the Project Owner."
+                    if ($currentHash -ne $matchedToken.documentSha256) {
+                        Write-HookVerdict -Verdict "deny" -Reason "SECURITY LOCK (Gate 3): Approved specification '$specPath' has been altered (Hash mismatch). All active task approvals are revoked until reviewed by the Project Owner." -Adapter $adapter -Plan $activePlan
                     }
-                    [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-                    exit 0
-                }
 
-                # Valid token and valid spec hash -> AUTONOMOUS APPROVAL
-                $response = @{
-                    decision = "allow"
-                    reason   = "Authorized by active approval token '$($matchedToken.approvalId)' with verified specification hash"
+                    $matchedApprovalId = $matchedToken.approvalId
+                    $summaryReason = "Authorized by active approval token '$matchedApprovalId' with verified specification hash"
+                    continue
+                } else {
+                    # Any src/ write outside /projects/<name>/ still requires explicit PO permission
+                    Write-HookVerdict -Verdict "ask" -Reason "Modification to '$normalizedPath' in src/ outside an isolated project token requires Project Owner authorization." -Adapter $adapter -Plan $activePlan
                 }
-                [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-                exit 0
+            }
+
+            # Guard D: Unit tests in tests/ allowed inside workspace
+            if ($normalizedPath -match '/tests/') {
+                $summaryReason = "Test development permitted"
+                continue
             }
         }
 
-        # Case C: Unit tests in tests/ -> ALLOW if within workspace
-        if ($normalizedPath -match '/tests/') {
-            $response = @{
-                decision = "allow"
-                reason   = "Test development permitted"
-            }
-            [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-            exit 0
-        }
+        Write-HookVerdict -Verdict "allow" -Reason $summaryReason -Adapter $adapter -Plan $activePlan
     }
+
+    # Fail-closed fallback for any unexpected actionKind
+    Write-HookVerdict -Verdict "ask" -Reason "SECURITY GUARD: Unhandled action kind '$($event.actionKind)'; failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
 
 } catch {
-    # Fail safe: in case of error, ask user
-    $response = @{
-        decision = "ask"
-        reason   = "Verification hook encountered an evaluation notice: $($_.Exception.Message). Prompting Project Owner."
-    }
+    Write-HookVerdict -Verdict "ask" -Reason "Verification hook encountered an evaluation notice: $($_.Exception.Message). Failing closed to Project Owner." -Adapter $adapter -Plan $activePlan
 }
-
-[Console]::Out.WriteLine(($response | ConvertTo-Json -Compress))
-exit 0

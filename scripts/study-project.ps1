@@ -380,8 +380,20 @@ foreach ($e in $commonEntries) {
     }
 }
 
+# Untrusted harness / hook config scan (never auto-executed or trusted in external repos)
+$untrustedHarnessArtifacts = @()
+$untrustedCandidates = @(".agents\hooks.json", ".claude\settings.json", ".codex\builder-os-bridge.json", ".openclaw", ".hermes", "CLAUDE.md")
+foreach ($u in $untrustedCandidates) {
+    if (Test-Path (Join-Path $targetDir $u)) {
+        $untrustedHarnessArtifacts += $u
+    }
+}
+
 # Risk assessment
 $risks = @()
+if ($untrustedHarnessArtifacts.Count -gt 0) {
+    $risks += "[UNTRUSTED_HOOKS_IGNORED] External harness/hook configs detected ($($untrustedHarnessArtifacts -join ', ')); ignored and never auto-executed under Gate 0."
+}
 if (-not $hasRegisters) {
     $risks += "Missing Governance Registers (registers/): Lifecycle stage and task status untracked."
 }
@@ -415,6 +427,7 @@ $resultObj = [PSCustomObject]@{
     TestFileCount    = $testFileCount
     DocsFound        = $docsFound
     EntrypointsFound = $entrypoints
+    UntrustedHooks   = $untrustedHarnessArtifacts
     IdentifiedRisks  = $risks
     GateStatus       = "STUDY_PERMISSION_REQUIRED"
     PolicyRule       = "BLOCKED: Explicit Study Permission required before modifying code or authoring specifications."

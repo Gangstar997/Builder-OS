@@ -8,6 +8,7 @@ param(
 )
 
 $wsRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "harness-lib.ps1")
 $projectsDir = [System.IO.Path]::GetFullPath((Join-Path $wsRoot "projects"))
 
 # 1. Validate Source Folder
@@ -115,15 +116,20 @@ if (Test-Path $targetProjectDir) {
     New-Item -ItemType Directory -Path $targetProjectDir -Force | Out-Null
 }
 
-# 5. Perform Project Copy
-$ignoreItems = @(".git", "node_modules", ".agents", "AGENTS.md")
+# 5. Perform Project Copy (Strip machine-specific and untrusted harness/hook configs)
+$harnessExclusions = Get-HarnessExportExclusions -WsRoot $wsRoot | Where-Object { $_ -notin @("docs", "registers", "audit") }
+$ignoreItems = @(".git", "node_modules") + @($harnessExclusions)
+$ignoredUntrustedHooks = [System.Collections.Generic.List[string]]::new()
 $copiedFiles = 0
 
 # 5A. Copy Clean Runnable Assets from release/ (if present)
 if ($sourceReleaseDir -and (Test-Path $sourceReleaseDir)) {
     $releaseItems = Get-ChildItem -Path $sourceReleaseDir -Force
     foreach ($item in $releaseItems) {
-        if ($ignoreItems -contains $item.Name) { continue }
+        if ($ignoreItems -contains $item.Name) {
+            if ($harnessExclusions -contains $item.Name) { [void]$ignoredUntrustedHooks.Add("release/$($item.Name)") }
+            continue
+        }
         $dest = Join-Path $targetProjectDir $item.Name
         if ($item.PSIsContainer) {
             Copy-Item -Path $item.FullName -Destination $dest -Recurse -Force
@@ -139,7 +145,10 @@ if ($sourceReleaseDir -and (Test-Path $sourceReleaseDir)) {
 # 5B. Copy OS Governance Assets from sourceOsDir (docs, registers, audit, etc.)
 $osItems = Get-ChildItem -Path $sourceOsDir -Force
 foreach ($item in $osItems) {
-    if ($ignoreItems -contains $item.Name) { continue }
+    if ($ignoreItems -contains $item.Name) {
+        if ($harnessExclusions -contains $item.Name) { [void]$ignoredUntrustedHooks.Add($item.Name) }
+        continue
+    }
     $dest = Join-Path $targetProjectDir $item.Name
     if ($item.PSIsContainer) {
         Copy-Item -Path $item.FullName -Destination $dest -Recurse -Force
@@ -255,6 +264,7 @@ $auditEntry = [PSCustomObject]@{
     sourcePath      = $resolvedSource
     targetPath      = $targetProjectDir
     filesImported   = $copiedFiles
+    ignoredHooks    = @($ignoredUntrustedHooks)
     specDrift       = $specDriftDetected
     authorizedBy    = "ProjectOwner"
 }
@@ -296,6 +306,9 @@ Write-Host "  [OK] Registers synced from source (registers/)" -ForegroundColor G
 Write-Host "  [OK] Specifications and deltas intact (docs/)" -ForegroundColor Green
 Write-Host "  [OK] Localhost OS rules synced fresh (.agents/, AGENTS.md)" -ForegroundColor Green
 Write-Host "  [OK] Git repository initialized" -ForegroundColor Green
+if ($ignoredUntrustedHooks.Count -gt 0) {
+    Write-Host "  [GUARD] Stripped untrusted source harness/hook configs: $($ignoredUntrustedHooks -join ', ')" -ForegroundColor Yellow
+}
 Write-Host "  [OK] Action logged to audit trail ($auditLog)" -ForegroundColor Green
 
 # Update active context to the imported project

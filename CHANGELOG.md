@@ -2,6 +2,20 @@
 
 All notable changes to **Builder OS** are documented in this file.
 
+## [2.0.0] - 2026-12-05
+
+### Added
+- **Declarative Multi-Tool Data Plan (`.agents/harness-plan.json`) & Shared Helper (`scripts/harness-lib.ps1`):**
+  - Defines auto-detection signals (`envVars`, `workspaceMarkers`, `cliCommands`), instruction targets, honest capability tiers (`native-pre-post`, `cli-bridge`, `rule-only`), tool category mappings (`shell_exec`, `file_write`, `file_edit`, `read_only`), and abstract model tiers (`reasoning`, `fast`) for `antigravity`, `claude-code`, `codex`, `openclaw`, `hermes`, and a fail-closed `custom` template.
+- **Data-Driven Harness Auto-Detect & Setup Generator (`scripts/setup-harness.ps1`):**
+  - Detects present AI tools (`-DetectOnly`) and generates tool-native instruction/hook/bridge files (`CLAUDE.md`, `.claude/settings.json`, `.claude/commands/builder-os.md`, `.codex/builder-os-bridge.json`, `.openclaw/BUILDER_OS_RULES.md`, `.hermes/BUILDER_OS_RULES.md`, or custom tool rule files) from `.agents/harness-plan.json` without bloating core scripts.
+- **Canonical Hook Bridge & Fail-Closed Enforcement (`scripts/verify-approval.ps1` & `scripts/audit-action.ps1`):**
+  - Normalizes Antigravity, Claude Code (`PreToolUse`/`PostToolUse` + `MultiEdit`), and canonical CLI bridge payloads into one internal event/verdict contract.
+  - Translates `force_ask` upward (`ask`) on 3-state hook adapters without ever downgrading security escalation.
+  - Fails closed (`ask`) on unmapped/unknown tools, empty/malformed payloads, corrupted `harness-plan.json`, out-of-workspace writes, and control-plane edits (`.agents/`, `.claude/`, `.codex/`, `.openclaw/`, `.hermes/`, `scripts/`, `registers/`, `AGENTS.md`, `CLAUDE.md`).
+- **Untrusted Harness Isolation (`/export`, `/import`, `/study`, `/status`):**
+  - `export-project.ps1` strips all generated harness files from `release/` deliverables; `import-project.ps1` strips and logs untrusted source hook/harness configs instead of copying them; `study-project.ps1` warns `[UNTRUSTED_HOOKS_IGNORED]` on external hook files without executing them; `status-project.ps1` reports active harness & mode.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
